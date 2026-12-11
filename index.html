@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Хто керує цифровим простором? Майстерня сисадміна</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --mat:#235546;--mat2:#1c4639;--grid:rgba(255,255,255,.1);--grid2:rgba(255,255,255,.045);
+  --paper:#fbfaf6;--ink:#111418;--muted:#5d646d;--line:#e3e0d6;--soft:#f1efe8;
+  --blue:#0071e3;--orange:#ff7a1a;--tape:#ffd54a;--ok:#14a06b;--bad:#e2453c;
+  --disp:"Inter Tight",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:24px;--sh:0 1px 0 rgba(0,0,0,.04),0 24px 60px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:500 16px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  background-color:var(--mat);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);
+  background-size:190px 190px,190px 190px,38px 38px,38px 38px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(520px circle at var(--mx,70%) var(--my,10%),rgba(255,255,255,.09),transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.06)' stroke-width='1.2'%3E%3Cpath d='M0 1200 L1200 0'/%3E%3Cpath d='M0 600 L600 0'/%3E%3Cpath d='M600 1200 L1200 600'/%3E%3Ccircle cx='0' cy='1200' r='420'/%3E%3Ccircle cx='0' cy='1200' r='300'/%3E%3C/g%3E%3C/svg%3E") right bottom/1200px no-repeat}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+h1,h2,h3,h4{font-family:var(--disp);margin:0;letter-spacing:-.025em;line-height:1.05}
+h2{font-size:clamp(30px,4.4vw,52px);font-weight:800}
+h3{font-size:21px;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
+p{margin:0 0 10px}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.mono{font-family:var(--mono)}
+
+/* cursor guides (fine pointer only) */
+.gx,.gy,.gtag{position:fixed;pointer-events:none;z-index:300;opacity:0;transition:opacity .2s}
+.gx{top:0;bottom:0;width:0;border-left:1px dashed rgba(255,213,74,.55)}
+.gy{left:0;right:0;height:0;border-top:1px dashed rgba(255,213,74,.55)}
+.gtag{font:700 11px var(--mono);color:#1b1b1b;background:var(--tape);padding:2px 7px;border-radius:4px}
+.fine .gx,.fine .gy,.fine .gtag{opacity:1}
+
+/* top bar */
+.nav{position:sticky;top:0;z-index:60;background:rgba(251,250,246,.78);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid rgba(0,0,0,.08)}
+.nav .wrap{display:flex;align-items:center;gap:14px;height:56px}
+.brand{font:800 16px var(--disp);letter-spacing:-.02em;white-space:nowrap}
+.brand b{color:var(--orange)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:transparent;color:#3a4048;font:600 14px var(--body);padding:8px 13px;border-radius:999px;cursor:pointer;min-height:40px;display:flex;gap:6px;align-items:center}
+.tab:hover{background:rgba(0,0,0,.05)}
+.tab[aria-current="page"]{background:var(--ink);color:#fff}
+.tab .ck{width:16px;height:16px;border-radius:50%;background:var(--ok);color:#fff;font-size:10px;display:none;place-items:center}
+.tab.done .ck{display:grid}
+.xp{display:flex;align-items:center;gap:8px;font:700 13px var(--mono);white-space:nowrap}
+.xp .bar{width:80px;height:6px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}
+.xp .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--orange));width:0;transition:width .6s}
+@media (max-width:760px){.xp .bar,.brand{display:none}}
+
+/* ruler */
+.ruler{position:relative;height:26px;background:#f3eee0;border-bottom:1px solid rgba(0,0,0,.2);overflow:hidden;z-index:2;
+  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 1px,transparent 1px 38px),repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 1px,transparent 1px 19px),repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3.8px);
+  background-size:100% 12px,100% 8px,100% 5px;background-repeat:repeat-x;background-position:0 0,0 0,0 0}
+.ruler span{position:absolute;top:11px;font:700 10px var(--mono);color:#333;transform:translateX(3px)}
+.ruler .mk{position:absolute;top:0;bottom:0;width:2px;background:var(--orange);left:-10px}
+
+/* hero */
+.hero{position:relative;z-index:1;padding:56px 0 30px;color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:center}
+@media (max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font:700 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tape)}
+.hero h1{font-size:clamp(40px,7vw,86px);font-weight:900;margin:14px 0 16px;letter-spacing:-.045em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,#ffd54a,#ff7a1a 55%,#ff5f9e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:19px;color:rgba(255,255,255,.82);max-width:46ch}
+.hero .who{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.hero .who input{flex:1 1 240px;max-width:340px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff}
+.hero .who input::placeholder{color:rgba(255,255,255,.65)}
+
+/* 3D scaffolding */
+.scene{position:relative;perspective:1400px;perspective-origin:50% 30%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.world{position:absolute;left:50%;top:50%;transform-style:preserve-3d;transform:rotateX(var(--rx,60deg)) rotateZ(var(--rz,-35deg));will-change:transform}
+.box,.grp{position:absolute;transform-style:preserve-3d}
+.face{position:absolute;left:0;top:0;backface-visibility:visible}
+.bb{position:absolute;left:0;top:0;transform-origin:0 0;transform:translate3d(var(--x),var(--y),var(--z)) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)) translate(-50%,-100%);pointer-events:none;white-space:nowrap}
+.rackscene{height:460px}
+#rackWorld{top:66%}
+@media (max-width:860px){.rackscene{height:380px;margin-top:40px}#rackWorld{top:74%}}
+.rackscene{pointer-events:none}
+.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2cff9a;box-shadow:0 0 8px #2cff9a;animation:blink 1.6s infinite}
+.led.o{background:#ffb02c;box-shadow:0 0 8px #ffb02c}
+.led.b{background:#4cb8ff;box-shadow:0 0 8px #4cb8ff}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.unit{height:30px;margin:0 0 4px;border-radius:3px;background:linear-gradient(#2b2f36,#1d2026);display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #3a3f48}
+.unit .slot{flex:1;height:4px;border-radius:2px;background:#0d0f12}
+.chiptag{font:700 12px var(--mono);color:#111;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+
+/* layout */
+main{position:relative;z-index:1;padding:10px 0 90px}
+.view{display:none}.view.on{display:block;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.vhead{color:#fff;margin:26px 0 22px}
+.vhead .eyebrow{display:block;margin-bottom:10px}
+.vhead p{color:rgba(255,255,255,.8);font-size:18px;max-width:66ch;margin-top:12px}
+.sheet{position:relative;background:var(--paper);border-radius:var(--r);box-shadow:var(--sh);padding:24px;margin:0 0 22px}
+.sheet.tight{padding:18px}
+.sheet.dark{background:#15181d;color:#e9edf2}
+.tape::before{content:"";position:absolute;top:-12px;left:50%;width:110px;height:26px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,213,74,.88);box-shadow:0 2px 4px rgba(0,0,0,.15);border-radius:2px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:22px;align-items:start}
+@media (max-width:980px){.split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:820px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.g2>*,.g3>*,.split>*{min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.btn{min-height:46px;border:0;border-radius:999px;background:#e9e7df;color:var(--ink);font:600 15px var(--body);padding:10px 20px;cursor:pointer;transition:transform .12s,background .15s;touch-action:manipulation}
+.btn:hover{background:#dedbd1}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.pri:hover{background:#0062c4}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.hint{display:inline-flex;align-items:center;gap:8px}
+.hint::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffe58a,#ffb300);box-shadow:0 0 10px rgba(255,190,0,.7)}
+input[type=text],input[type=password]{width:100%;font:500 17px var(--body);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:50px}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,113,227,.15)}
+.note{font-size:14px;color:var(--muted)}
+.msg{border-radius:16px;padding:12px 16px;font-weight:600;background:var(--soft);margin-top:12px}
+.msg.ok{background:#dff6ea;color:#0b6b47}
+.msg.bad{background:#fde6e4;color:#9b241d}
+.msg.tip{background:#fff6d1;color:#6a4e00}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,40px);background:var(--ink);color:#fff;font-weight:600;border-radius:16px;padding:12px 20px;opacity:0;transition:.3s;z-index:400;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.xpfly{position:fixed;z-index:410;font:800 22px var(--disp);color:var(--tape);text-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:none;animation:fly 1.2s ease-out forwards}
+@keyframes fly{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-70px) scale(1.3)}}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* mission board */
+.roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flip{perspective:1000px;height:210px;cursor:pointer;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;touch-action:manipulation}
+.flip-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.2,.8,.2,1)}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.fc{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--sh)}
+.fc.f{background:var(--paper)}
+.fc.b{background:#15181d;color:#e9edf2;transform:rotateY(180deg);font-size:14px;line-height:1.45;justify-content:flex-start;gap:8px}
+.fc .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font:800 20px var(--disp);color:#fff}
+.fc b{font:800 19px var(--disp);letter-spacing:-.02em}
+.fc small{color:var(--muted);font-size:13px}
+.missions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.missions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mcard{position:relative;border:0;text-align:left;font:inherit;cursor:pointer;background:var(--paper);border-radius:20px;padding:16px;box-shadow:var(--sh);transition:transform .25s;color:var(--ink);min-height:150px;display:flex;flex-direction:column;gap:6px;touch-action:manipulation}
+.mcard:nth-child(odd){transform:rotate(-1.2deg)}.mcard:nth-child(even){transform:rotate(1deg)}
+.mcard:hover{transform:translateY(-4px) rotate(0)}
+.mcard .k{font:700 12px var(--mono);color:var(--orange)}
+.mcard b{font:800 19px var(--disp)}
+.mcard small{color:var(--muted);font-size:13px;line-height:1.35}
+.mcard .st{margin-top:auto;font:700 12px var(--mono);color:var(--muted)}
+.mcard.done .st{color:var(--ok)}
+
+/* brief cards */
+.brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:6px}
+@media (max-width:820px){.brief{grid-template-columns:minmax(0,1fr)}}
+.bc{background:var(--soft);border-radius:18px;padding:14px 16px}
+.bc b{display:block;font:700 16px var(--disp);margin-bottom:4px}
+.bc span{font-size:14.5px;color:#3d434b}
+.hintbox{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.hints{display:grid;gap:8px;flex:1;min-width:220px}
+.hints div{background:#fff6d1;border-radius:14px;padding:10px 14px;font-size:14.5px;color:#5a4300}
+
+/* L1 tower */
+.towerscene{height:470px}
+@media (max-width:620px){.towerscene{height:380px}}
+.tray{display:flex;flex-wrap:wrap;gap:10px}
+.piece{min-height:56px;border:0;border-radius:16px;padding:10px 16px;font:700 15px var(--body);color:#fff;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.18);touch-action:manipulation;text-align:left}
+.piece small{display:block;font:500 12px var(--body);opacity:.85}
+.piece.used{opacity:.25;pointer-events:none}
+.layerinfo{display:grid;gap:8px}
+.li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:14px}
+.li i{width:14px;height:14px;border-radius:4px;margin-top:3px}
+.li b{display:block;font-size:15px}
+.qz{margin:12px 0;padding:14px;border-radius:16px;background:var(--soft)}
+.qz p{font-weight:700;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:600 14.5px var(--body);cursor:pointer;color:var(--ink);text-align:left;touch-action:manipulation}
+.opt.good{background:#dff6ea;border-color:var(--ok);color:#0b6b47}
+.opt.wrong{background:#fde6e4;border-color:var(--bad);color:#9b241d}
+.opt[disabled]{cursor:default}
+
+/* L2 network */
+.netscene{height:520px}
+@media (max-width:620px){.netscene{height:400px}}
+.board{position:absolute;width:520px;height:520px;left:-260px;top:-260px;border-radius:22px;background:#1a3f34;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08);
+  background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:130px 130px;transform-style:preserve-3d}
+.board svg{position:absolute;inset:0;width:520px;height:520px;overflow:visible}
+.cable{stroke:rgba(255,255,255,.22);stroke-width:5;fill:none;stroke-linecap:round}
+.cable.live{stroke:#4cb8ff;stroke-dasharray:10 12;animation:flow .8s linear infinite;filter:drop-shadow(0 0 4px #4cb8ff)}
+@keyframes flow{to{stroke-dashoffset:-22}}
+.slot{position:absolute;width:104px;height:104px;border-radius:22px;border:3px dashed rgba(255,255,255,.35);cursor:pointer;display:grid;place-items:center;font:800 34px var(--disp);color:rgba(255,255,255,.55);transform-style:preserve-3d}
+.slot.sel{border-color:var(--tape);background:rgba(255,213,74,.18);color:var(--tape);box-shadow:0 0 30px rgba(255,213,74,.4)}
+.slot.filled{border-style:solid;color:transparent}
+.slot.right{border-color:#2cff9a}
+.slot.wrongs{border-color:#ff5a4f}
+.lbl{font:700 12px var(--body);color:#fff;background:rgba(17,20,24,.82);padding:3px 8px;border-radius:8px}
+.lbl.k{background:var(--tape);color:#111}
+.palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dev{min-height:56px;display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 12px;font:600 14.5px var(--body);cursor:pointer;color:var(--ink);text-align:left;touch-action:manipulation}
+.dev i{flex:0 0 32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 12px var(--mono);color:#fff;font-style:normal}
+.dev.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,.2)}
+.slotlist{display:grid;gap:8px;margin-bottom:14px}
+.sl{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:var(--soft);cursor:pointer;border:2px solid transparent;font-size:14px;text-align:left;width:100%;font-family:inherit;color:inherit}
+.sl .k{width:34px;height:34px;border-radius:10px;background:#1a3f34;color:#fff;display:grid;place-items:center;font:800 16px var(--disp)}
+.sl.sel{border-color:var(--tape)}
+.sl.right .k{background:var(--ok)}
+.sl.wrongs .k{background:var(--bad)}
+.sl b{display:block;font-size:14px}
+.ctl3d{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:5}
+.ctl3d button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font:700 18px var(--body);cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.scenewrap{position:relative;border-radius:var(--r);overflow:hidden;background:radial-gradient(circle at 50% 40%,#2c6a57,#163b30);box-shadow:var(--sh)}
+.scenewrap .cap{position:absolute;left:16px;top:14px;color:#fff;font:700 12px var(--mono);letter-spacing:.08em;opacity:.8;z-index:5}
+.dict{display:grid;gap:6px;font-size:14px}
+.dict div{padding:8px 12px;border-radius:12px;background:var(--soft)}
+
+/* L3 access */
+.req{counter-reset:r;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.req li{counter-increment:r;position:relative;padding:10px 12px 10px 46px;border-radius:14px;background:var(--soft);font-size:14.5px}
+.req li::before{content:counter(r);position:absolute;left:12px;top:9px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 13px var(--mono)}
+.mx{width:100%;border-collapse:separate;border-spacing:6px}
+.mx th{font:700 13px var(--body);text-align:center;padding:4px;color:#3a4048}
+.mx th.r{text-align:left;font-size:15px;white-space:nowrap}
+.cell{width:100%;min-height:58px;border:0;border-radius:14px;background:#ebe9e2;font:700 13px var(--body);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s;touch-action:manipulation;color:#555}
+.cell .ic{font-size:18px;line-height:1}
+.cell[data-v="r"]{background:#dceafe;color:#0b4fa3}
+.cell[data-v="w"]{background:#ffe6cf;color:#9a4600}
+.cell:active{transform:translateZ(0) scale(.95)}
+.cell.err{box-shadow:0 0 0 3px var(--bad)}
+.cell.okc{box-shadow:0 0 0 3px var(--ok)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.cards3d{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:760px){.cards3d{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kc{height:150px}
+.kc .fc{padding:14px}
+.kc .fc.f{background:linear-gradient(135deg,#1d2b4a,#2b5c8a);color:#fff}
+.kc .fc.f small{color:rgba(255,255,255,.7)}
+.kc .chip{width:34px;height:26px;border-radius:6px;background:linear-gradient(135deg,#e9c46a,#b88a1e)}
+
+/* L4 helpdesk */
+.tickets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.tickets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.tickets{grid-template-columns:minmax(0,1fr)}}
+.tk{position:relative;border:0;text-align:left;font:inherit;color:#2b2200;background:#fff3a6;padding:18px 16px 14px;border-radius:4px 4px 16px 4px;box-shadow:0 14px 26px rgba(0,0,0,.25);cursor:pointer;min-height:136px;display:flex;flex-direction:column;gap:6px;transition:transform .2s;touch-action:manipulation}
+.tk:nth-child(3n+1){transform:rotate(-1.5deg)}.tk:nth-child(3n+2){transform:rotate(1deg);background:#ffe0b8}.tk:nth-child(3n){transform:rotate(-.6deg);background:#d9f2ff}
+.tk:hover{transform:translateY(-3px) rotate(0)}
+.tk::before{content:"";position:absolute;top:-10px;left:50%;width:70px;height:20px;transform:translateX(-50%) rotate(2deg);background:rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tk .n{font:700 12px var(--mono);opacity:.7}
+.tk b{font:700 15.5px var(--body);line-height:1.35}
+.tk .s{margin-top:auto;font:700 12px var(--mono)}
+.tk.solved{opacity:.55}
+.tk.solved::after{content:"ВИРІШЕНО";position:absolute;right:10px;bottom:10px;font:800 13px var(--mono);color:var(--ok);border:2px solid var(--ok);padding:2px 8px;border-radius:6px;transform:rotate(-8deg)}
+.tk.act{outline:3px solid var(--blue);transform:scale(1.02)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tool{min-height:86px;border:1px solid var(--line);background:#fff;border-radius:18px;padding:12px;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:4px;touch-action:manipulation;transition:transform .15s}
+.tool:active{transform:scale(.97)}
+.tool b{font:700 15px var(--body)}
+.tool small{font:600 12px var(--mono);color:var(--muted)}
+.tool .ti{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font:800 13px var(--mono)}
+.win{border-radius:14px;overflow:hidden;background:#fff;border:1px solid #d6d6d6;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.win .tb{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f3f3f3;border-bottom:1px solid #ddd;font:600 13px var(--body)}
+.win .tb i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.win .tb i:nth-child(2){background:#febc2e}.win .tb i:nth-child(3){background:#28c840}
+.tm{width:100%;border-collapse:collapse;font-size:13.5px}
+.tm th,.tm td{padding:9px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
+.tm th{font-weight:600;color:#555;cursor:pointer;background:#fafafa}
+.tm tr.sel td{background:#d7e9ff}
+.tm td.hot{background:#ffe1cc;font-weight:700}
+.tm tr{cursor:pointer}
+.cpu{display:flex;align-items:center;gap:10px;padding:10px 12px;font:600 13px var(--body)}
+.cpu .bar{flex:1;height:10px;border-radius:6px;background:#eee;overflow:hidden}
+.cpu .bar i{display:block;height:100%;background:linear-gradient(90deg,#14a06b,#ffb300,#e2453c);transition:width .6s}
+.term{background:#0c0c0c;color:#d9d9d9;font:500 14px/1.45 var(--mono);padding:14px;height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.term .p{color:#9cdcfe}
+.term input{background:transparent;border:0;color:#fff;font:500 14px var(--mono);outline:none;min-height:0;padding:0;width:60%;box-shadow:none}
+.cmdchips{display:flex;gap:8px;flex-wrap:wrap;padding:10px;background:#1b1b1b}
+.cmdchips button{min-height:38px;border:1px solid #444;background:#262626;color:#eee;border-radius:10px;font:500 13px var(--mono);padding:6px 12px;cursor:pointer;touch-action:manipulation}
+
+/* L5 security */
+.shelfscene{height:360px}
+.media{display:grid;gap:8px}
+.mbtn{min-height:54px;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 12px;font:600 14.5px var(--body);cursor:pointer;text-align:left;color:var(--ink);touch-action:manipulation}
+.mbtn i{flex:0 0 30px;height:30px;border-radius:9px;font-style:normal;display:grid;place-items:center;color:#fff;font:800 11px var(--mono)}
+.mbtn.on{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,.2)}
+.rules{display:grid;gap:6px;margin-top:10px}
+.rules div{display:flex;gap:10px;align-items:center;font-size:14.5px}
+.rules .d{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--mono);background:#fde6e4;color:var(--bad);flex:0 0 auto}
+.rules .on .d{background:#dff6ea;color:var(--ok)}
+.meter{height:12px;border-radius:8px;background:#eee;overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;width:0;transition:width .4s,background .4s}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.sw:last-child{border-bottom:0}
+.tg{position:relative;flex:0 0 58px;width:58px;height:34px;border-radius:999px;border:0;background:#d4d2ca;cursor:pointer;transition:background .2s;touch-action:manipulation}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .25s}
+.tg[aria-pressed="true"]{background:#34c759}
+.tg[aria-pressed="true"]::after{transform:translateX(24px)}
+.shield{position:relative;width:170px;height:190px;margin:6px auto;perspective:700px}
+.shield .in{position:absolute;inset:0;transform-style:preserve-3d;animation:sway 6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotateY(-24deg)}50%{transform:rotateY(24deg)}}
+.shield .lay{position:absolute;inset:0;clip-path:path("M85 4 L160 32 C160 110 130 160 85 186 C40 160 10 110 10 32 Z")}
+.shield .pct{position:absolute;inset:0;display:grid;place-items:center;font:800 38px var(--disp);color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4);transform:translateZ(30px)}
+
+/* certificate */
+.idwrap{perspective:1200px;display:flex;justify-content:center;padding:10px 0 20px}
+.idcard{width:min(520px,100%);aspect-ratio:1.586;border-radius:24px;padding:24px;color:#fff;background:linear-gradient(135deg,#0f1c2e,#1f4d7a 55%,#ff7a1a 140%);box-shadow:0 40px 80px rgba(0,0,0,.45);transform-style:preserve-3d;transition:transform .2s ease-out;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.idcard::after{content:"";position:absolute;inset:0;background:radial-gradient(300px circle at var(--gx,30%) var(--gy,20%),rgba(255,255,255,.25),transparent 60%);pointer-events:none}
+.idcard .t{font:700 12px var(--mono);letter-spacing:.14em;opacity:.8}
+.idcard .nm{font:800 clamp(24px,4vw,34px) var(--disp);margin:auto 0 6px;letter-spacing:-.02em}
+.idcard .rk{font:700 16px var(--body);color:var(--tape)}
+.idcard .ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font:600 12px var(--mono);opacity:.9}
+.idcard .chipc{width:52px;height:40px;border-radius:8px;background:linear-gradient(135deg,#f3d27a,#b8891f);margin-top:10px;transform:translateZ(30px)}
+.lvls{display:flex;gap:6px}
+.lvls i{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.18);display:grid;place-items:center;font:800 11px var(--mono);font-style:normal}
+.lvls i.on{background:#2cff9a;color:#0b3d24}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+@media print{body{background:#fff}body::before,.nav,.ruler,.hero,.gx,.gy,.gtag{display:none!important}.view{display:none!important}#v-cert{display:block!important}#v-cert .sheet:not(.printme){display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="gx" id="gx"></div><div class="gy" id="gy"></div><div class="gtag" id="gtag"></div>
+
+<nav class="nav" aria-label="Розділи">
+  <div class="wrap">
+    <span class="brand">SYS<b>/</b>ADMIN LAB</span>
+    <div class="tabs" id="tabs"></div>
+    <div class="xp" title="Досвід"><span id="xpv">0 XP</span><span class="bar"><i id="xpb"></i></span></div>
+  </div>
+  <div class="ruler" id="ruler"><i class="mk" id="rmk"></i></div>
+</nav>
+
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Проєкт 6 · Професія: системний адміністратор</span>
+      <h1>Хто керує <em>цифровим простором?</em></h1>
+      <p class="lead">Комп’ютери, мережа, облікові записи, захист. За кожним «просто працює» стоїть людина. Сьогодні ти стажер у серверній школи: пройди п’ять місій і отримай посвідчення сисадміна.</p>
+      <div class="who"><input type="text" id="who" placeholder="Твоє прізвище та ім’я" aria-label="Прізвище та ім’я" autocomplete="off"><button class="btn pri" data-go="mission" type="button">Почати стажування</button></div>
+    </div>
+    <div class="scene rackscene" id="rackScene" aria-hidden="true"><div class="world" id="rackWorld"></div></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- MISSION -->
+<section class="view" id="v-mission">
+  <div class="vhead"><span class="eyebrow">Брифінг · 4 хв</span><h2>Команда цифрового простору</h2><p>Цифровий простір школи — це комп’ютери, сервер, мережа, Wi‑Fi, облікові записи й дані. Ним керує не одна людина, а команда фахівців. Торкнись картки, щоб побачити, що робить кожен.</p></div>
+  <div class="roles" id="roles"></div>
+  <div class="sheet tape" style="margin-top:28px">
+    <div class="g2">
+      <div>
+        <h3>Хто такий системний адміністратор</h3>
+        <p><b>Системний адміністратор (сисадмін)</b> — фахівець, який встановлює, налаштовує й підтримує в робочому стані комп’ютери, сервери, мережу та програми організації, керує обліковими записами користувачів і відповідає за захист даних.</p>
+        <p class="note">Головне правило сисадміна: користувачі не мають помічати його роботу. Якщо все працює, значить, він усе зробив вчасно.</p>
+      </div>
+      <div>
+        <h3>Головні інструменти</h3>
+        <div class="dict">
+          <div><b>Диспетчер завдань</b> · Ctrl + Shift + Esc · процеси й навантаження</div>
+          <div><b>Параметри Windows</b> · Win + I · налаштування системи й облікових записів</div>
+          <div><b>Командний рядок</b> · Win + R → cmd · команди ping, ipconfig</div>
+          <div><b>Безпека Windows</b> · антивірус і брандмауер</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="vhead" style="margin-top:34px"><span class="eyebrow">Твої місії</span><h2 style="font-size:clamp(26px,3.4vw,38px)">П’ять рівнів стажування</h2></div>
+  <div class="missions" id="missions"></div>
+</section>
+
+<!-- L1 -->
+<section class="view" id="v-l1">
+  <div class="vhead"><span class="eyebrow">Місія 1 · 6 хв · 3D-конструктор</span><h2>Збери комп’ютер шар за шаром</h2><p>Будь-який комп’ютер складається з шарів: від заліза до людини. Операційна система стоїть посередині й керує всім. Збери вежу знизу вгору.</p></div>
+  <div class="split">
+    <div class="scenewrap"><span class="cap">ВЕЖА СИСТЕМИ · ТЯГНИ, ЩОБ ОБЕРТАТИ</span><div class="scene towerscene" id="towerScene"><div class="world" id="towerWorld"></div></div><div class="ctl3d"><button type="button" data-rot="towerScene" data-d="-1" aria-label="Обернути ліворуч">⟲</button><button type="button" data-rot="towerScene" data-d="1" aria-label="Обернути праворуч">⟳</button></div></div>
+    <div>
+      <div class="sheet tight"><h3>Деталі на столі</h3><p class="note" id="l1next">Обери шар, який має бути внизу.</p><div class="tray" id="tray"></div><div id="l1msg"></div></div>
+      <div class="sheet tight"><h3>Що робить сисадмін на кожному шарі</h3><div class="layerinfo" id="layerInfo"><p class="note">Шари з’являтимуться тут, щойно ти їх поставиш.</p></div></div>
+    </div>
+  </div>
+  <div class="sheet"><h3>Контрольна перевірка</h3><div id="l1quiz"></div></div>
+  <div class="sheet tight"><div class="hintbox"><button class="btn sm hint" data-hint="l1" type="button">Підказка (−5 XP)</button><div class="hints" id="hints-l1"></div></div></div>
+</section>
+
+<!-- L2 -->
+<section class="view" id="v-l2">
+  <div class="vhead"><span class="eyebrow">Місія 2 · 8 хв · 3D-конструктор</span><h2>Збери мережу школи</h2><p>Мережа — кровоносна система цифрового простору. Обери позицію на дошці (A–G), а потім пристрій. Коли все стоїть правильно, по кабелях побіжать дані.</p></div>
+  <div class="split">
+    <div class="scenewrap"><span class="cap">СЕРВЕРНА ШКОЛИ · ТЯГНИ, ЩОБ ОБЕРТАТИ</span><div class="scene netscene" id="netScene"><div class="world" id="netWorld"></div></div><div class="ctl3d"><button type="button" data-rot="netScene" data-d="-1" aria-label="Обернути ліворуч">⟲</button><button type="button" data-rot="netScene" data-d="1" aria-label="Обернути праворуч">⟳</button></div></div>
+    <div>
+      <div class="sheet tight"><h3>Позиції</h3><div class="slotlist" id="slotList"></div></div>
+      <div class="sheet tight"><h3>Пристрої</h3><div class="palette" id="palette"></div><div id="l2msg"></div></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="sheet tight"><h3>Довідник пристроїв</h3><div class="dict" id="devDict"></div></div>
+    <div class="sheet tight"><div class="hintbox"><button class="btn sm hint" data-hint="l2" type="button">Підказка (−5 XP)</button><div class="hints" id="hints-l2"></div></div></div>
+  </div>
+</section>
+
+<!-- L3 -->
+<section class="view" id="v-l3">
+  <div class="vhead"><span class="eyebrow">Місія 3 · 7 хв · Налаштування доступу</span><h2>Облікові записи й права доступу</h2><p>Кожен, хто працює з комп’ютером школи, має обліковий запис: ім’я користувача, пароль і права. Директор надіслав вимоги. Налаштуй таблицю прав за ними.</p></div>
+  <div class="brief">
+    <div class="bc"><b>Обліковий запис</b><span>Ім’я, пароль і набір прав конкретної людини. Один запис — одна людина.</span></div>
+    <div class="bc"><b>Адміністратор чи звичайний</b><span>Адміністратор змінює налаштування системи. Звичайний користувач лише працює.</span></div>
+    <div class="bc"><b>Мінімальні привілеї</b><span>Кожен отримує тільки ті права, без яких не може виконати свою роботу.</span></div>
+  </div>
+  <div class="split" style="margin-top:18px">
+    <div class="sheet">
+      <h3>Таблиця прав</h3>
+      <p class="note">Торкайся клітинки, щоб змінити: немає доступу → читання → зміна.</p>
+      <div style="overflow-x:auto"><table class="mx" id="matrix"></table></div>
+      <div class="legend"><span>— немає доступу</span><span>👁 читання (перегляд)</span><span>✎ зміна (додавати й редагувати)</span></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="l3check" type="button">Застосувати права</button></div>
+      <div id="l3msg"></div>
+      <div class="cards3d" id="keycards"></div>
+    </div>
+    <div>
+      <div class="sheet tight"><h3>Вимоги директора</h3><ol class="req" id="reqs"></ol></div>
+      <div class="sheet tight"><h3>Ситуація</h3><div id="l3quiz"></div></div>
+      <div class="sheet tight"><div class="hintbox"><button class="btn sm hint" data-hint="l3" type="button">Підказка (−5 XP)</button><div class="hints" id="hints-l3"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- L4 -->
+<section class="view" id="v-l4">
+  <div class="vhead"><span class="eyebrow">Місія 4 · 12 хв · Служба підтримки</span><h2>Заявки на дошці</h2><p>Вчителі та учні залишили заявки. Обери заявку, а потім інструмент, яким її вирішить сисадмін. Дві заявки доведеться розв’язати в симуляторі: це тренування перед практичною роботою.</p></div>
+  <div class="tickets" id="tickets"></div>
+  <div class="split" style="margin-top:26px" id="deskArea">
+    <div>
+      <div class="sheet" id="activeTicket"><h3>Обери заявку на дошці</h3><p class="note">Після вибору тут з’явиться її текст і, якщо потрібно, симулятор.</p></div>
+      <div id="simArea"></div>
+    </div>
+    <div class="sheet tight"><h3>Пояс інструментів</h3><div class="tools" id="tools"></div><div class="hintbox" style="margin-top:14px"><button class="btn sm hint" data-hint="l4" type="button">Підказка (−5 XP)</button><div class="hints" id="hints-l4"></div></div></div>
+  </div>
+</section>
+
+<!-- L5 -->
+<section class="view" id="v-l5">
+  <div class="vhead"><span class="eyebrow">Місія 5 · 6 хв · Захист даних</span><h2>Захисти цифровий простір</h2><p>Найцінніше в школі — дані: оцінки, проєкти, документи. Налаштуй резервні копії за правилом 3‑2‑1, створи надійний пароль і закрий діри в налаштуваннях.</p></div>
+  <div class="g2">
+    <div>
+      <div class="scenewrap"><span class="cap">ПРАВИЛО 3‑2‑1 · ТЯГНИ, ЩОБ ОБЕРТАТИ</span><div class="scene shelfscene" id="shelfScene"><div class="world" id="shelfWorld"></div></div></div>
+      <div class="sheet tight" style="margin-top:18px">
+        <h3>Куди зробити ще дві копії?</h3>
+        <p class="note">Копія 1 — оригінал на комп’ютері. Обери два носії для копій 2 і 3.</p>
+        <div class="media" id="media"></div>
+        <div class="rules" id="bakRules"></div>
+      </div>
+    </div>
+    <div>
+      <div class="sheet tight">
+        <h3>Кузня паролів</h3>
+        <p class="note">Придумай пароль для шкільного облікового запису. <b>Не вводь свій справжній пароль!</b></p>
+        <input type="text" id="pw" autocomplete="off" spellcheck="false" placeholder="Наприклад: Слон-Ракета-Борщ-47!">
+        <div class="meter"><i id="pwm"></i></div>
+        <div class="row"><span class="mono" id="pwt" style="font-weight:700"></span><span class="sp"></span><button class="btn sm" id="pwgen" type="button">Ідея парольної фрази</button></div>
+        <div class="rules" id="pwRules"></div>
+      </div>
+      <div class="sheet tight">
+        <div class="row"><h3 style="margin:0">Налаштування безпеки</h3><span class="sp"></span></div>
+        <div class="shield"><div class="in"><div class="lay" id="shieldBg" style="background:linear-gradient(135deg,#9aa3ad,#5b636d)"></div><div class="lay" style="transform:translateZ(14px);background:linear-gradient(160deg,rgba(255,255,255,.25),transparent 60%)"></div><div class="pct" id="shieldPct">0%</div></div></div>
+        <div id="switches"></div>
+      </div>
+      <div class="sheet tight"><div class="hintbox"><button class="btn sm hint" data-hint="l5" type="button">Підказка (−5 XP)</button><div class="hints" id="hints-l5"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CERT -->
+<section class="view" id="v-cert">
+  <div class="vhead"><span class="eyebrow">Фінал · 2 хв</span><h2>Посвідчення сисадміна</h2><p>Дай відповіді на шість запитань фінальної перевірки, і твоє посвідчення буде готове. Зроби знімок екрана для вчителя.</p></div>
+  <div class="split">
+    <div class="sheet" id="finalQuiz"></div>
+    <div>
+      <div class="sheet printme" style="background:transparent;box-shadow:none;padding:0"><div class="idwrap"><div class="idcard" id="idcard"></div></div></div>
+      <div class="sheet tight"><h3>Прогрес</h3><table class="tbl" id="progTbl"></table><div class="row" style="margin-top:12px"><button class="btn" id="printBtn" type="button">Друкувати посвідчення</button><button class="btn" id="resetBtn" type="button">Почати спочатку</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TEACHER -->
+<section class="view" id="v-teacher">
+  <div class="vhead"><span class="eyebrow">Лише для вчителя · …/#teacher</span><h2>План і відповіді</h2></div>
+  <div class="g2">
+    <div class="sheet"><h3>План уроку (45 хв)</h3><ul><li>0–4: БЖД, брифінг, ролі команди (картки).</li><li>4–10: місія 1, шари системи й роль ОС.</li><li>10–18: місія 2, мережа школи.</li><li>18–25: місія 3, облікові записи й права.</li><li>25–37: місія 4, заявки, Диспетчер завдань і командний рядок (підготовка до ПР № 5).</li><li>37–43: місія 5, резервні копії, паролі, налаштування безпеки.</li><li>43–45: фінальна перевірка й посвідчення.</li></ul><p class="note">Усе керується дотиком, тож працює на планшетах. Прогрес зберігається в браузері. Підказки знімають по 5 XP.</p></div>
+    <div class="sheet"><h3>Відповіді</h3><div id="answers"></div></div>
+  </div>
+</section>
+
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "sys27-v1";
+  var storageOK = (function () { try { localStorage.setItem("__s27", "1"); localStorage.removeItem("__s27"); return true; } catch (e) { return false; } })();
+  function $(id) { return document.getElementById(id); }
+  function el(tag, a, kids) {
+    var e = document.createElement(tag);
+    if (a) for (var k in a) { var v = a[k]; if (k === "text") e.textContent = v; else if (k === "html") e.innerHTML = v; else if (k === "style" && typeof v === "object") { for (var s in v) e.style.setProperty(s, v[s]); } else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), v); else if (k === "value" || k === "disabled") e[k] = v; else if (v !== false && v != null) e.setAttribute(k, v); }
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var tT; function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(function () { t.classList.remove("on"); }, 2600); }
+  function shake(n) { if (!n) return; n.classList.remove("shake"); void n.offsetWidth; n.classList.add("shake"); }
+  var reduced = false; try { reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var fine = false; try { fine = matchMedia("(pointer: fine)").matches; } catch (e) {}
+
+  /* ===================== state ===================== */
+  function defaults() { return { name: "", tab: "", hints: { l1: 0, l2: 0, l3: 0, l4: 0, l5: 0 }, l1: { built: [], q: {} }, l2: { place: {} }, l3: { m: {}, ok: false, q: null }, l4: { solved: {}, tries: {}, active: "", tm: false, term: false }, l5: { bak: [], pw: "", sw: null }, quiz: {} }; }
+  function isObj(v) { return v && typeof v === "object" && !Array.isArray(v); }
+  function merge(d, s) { if (!isObj(s)) return d; for (var k in s) { if (isObj(d[k]) && isObj(s[k])) d[k] = merge(d[k], s[k]); else if (s[k] !== undefined) d[k] = s[k]; } return d; }
+  var st = defaults();
+  if (storageOK) { try { var raw = localStorage.getItem(KEY); if (raw) st = merge(defaults(), JSON.parse(raw)); } catch (e) {} }
+  function save() { if (storageOK) try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  /* ===================== 3D helpers ===================== */
+  function box(w, d, h, c, cls) {
+    var b = el("div", { class: "box " + (cls || "") }); b.style.width = w + "px"; b.style.height = d + "px";
+    function face(n, W, H, tr, org, col) { var f = el("div", { class: "face " + n }); f.style.width = W + "px"; f.style.height = H + "px"; f.style.transform = tr; f.style.transformOrigin = org; f.style.background = col; b.appendChild(f); return f; }
+    b.back = face("back", w, h, "translateY(" + (-h) + "px) rotateX(-90deg)", "50% 100%", c.back || c.front);
+    b.left = face("left", h, d, "translateX(" + (-h) + "px) rotateY(90deg)", "100% 50%", c.side2 || c.side);
+    b.right = face("right", h, d, "translateX(" + (w - h) + "px) rotateY(90deg)", "100% 50%", c.side);
+    b.front = face("front", w, h, "translateY(" + (d - h) + "px) rotateX(-90deg)", "50% 100%", c.front);
+    b.top = face("top", w, d, "translateZ(" + h + "px)", "50% 50%", c.top);
+    return b;
+  }
+  function place(node, x, y, z) { node.style.left = x + "px"; node.style.top = y + "px"; if (z) node.style.transform = "translateZ(" + z + "px)"; return node; }
+  function bb(text, x, y, z, cls) { var b = el("div", { class: "bb lbl " + (cls || ""), text: text }); b.style.setProperty("--x", x + "px"); b.style.setProperty("--y", y + "px"); b.style.setProperty("--z", z + "px"); return b; }
+  var orbits = {};
+  function orbit(sceneId, worldId, o) {
+    var scene = $(sceneId), world = $(worldId), rx = o.rx, rz = o.rz, drag = null, idle = 0, moved = false;
+    function apply() { world.style.setProperty("--rx", rx + "deg"); world.style.setProperty("--rz", rz + "deg"); }
+    function fit() { if (!o.size) return; var k = Math.min(1, (scene.clientWidth - 20) / o.size, (scene.clientHeight - 10) / (o.sizeH || o.size)); world.style.scale = String(Math.max(.45, k)); }
+    scene.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, rx: rx, rz: rz }; moved = false; });
+    window.addEventListener("pointermove", function (e) {
+      if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      if (moved) { rz = drag.rz + dx * 0.4; rx = Math.max(o.minX || 25, Math.min(o.maxX || 75, drag.rx - dy * 0.25)); apply(); idle = performance.now() + 4000; }
+    });
+    window.addEventListener("pointerup", function () { drag = null; });
+    window.addEventListener("pointercancel", function () { drag = null; });
+    scene.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    if (o.auto && !reduced) (function loop(ts) { if (!drag && ts > idle && scene.offsetParent && !document.hidden) { rz += o.auto; apply(); } requestAnimationFrame(loop); })(0);
+    window.addEventListener("resize", fit);
+    apply(); setTimeout(fit, 0);
+    var api = { rotate: function (d) { rz += d * 45; idle = performance.now() + 5000; world.style.transition = "transform .5s"; apply(); setTimeout(function () { world.style.transition = ""; }, 520); }, fit: fit, set: function (a, b) { rx = a; rz = b; apply(); } };
+    orbits[sceneId] = api; return api;
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-rot]"); if (b && orbits[b.getAttribute("data-rot")]) orbits[b.getAttribute("data-rot")].rotate(+b.getAttribute("data-d")); });
+
+  /* ===================== cursor guides & ruler ===================== */
+  (function () {
+    var rl = $("ruler");
+    for (var i = 0; i < 60; i++) rl.appendChild(el("span", { text: String(i), style: { left: (i * 38) + "px" } }));
+    if (!fine) return;
+    document.body.classList.add("fine");
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      $("gx").style.left = e.clientX + "px"; $("gy").style.top = e.clientY + "px";
+      var t = $("gtag"); t.style.left = (e.clientX + 12) + "px"; t.style.top = (e.clientY + 12) + "px";
+      t.textContent = "x " + (e.pageX / 38).toFixed(1).replace(".", ",") + " · y " + (e.pageY / 38).toFixed(1).replace(".", ",") + " см";
+      $("rmk").style.left = e.clientX + "px";
+      document.body.style.setProperty("--mx", e.clientX + "px"); document.body.style.setProperty("--my", e.clientY + "px");
+    });
+    document.addEventListener("mouseleave", function () { document.body.classList.remove("fine"); });
+    document.addEventListener("mouseenter", function () { document.body.classList.add("fine"); });
+  })();
+
+  /* ===================== XP ===================== */
+  var RANKS = [[0, "Стажер"], [200, "Молодший адміністратор"], [450, "Системний адміністратор"], [750, "Головний сисадмін"]];
+  function lvDone(n) {
+    if (n === 1) return st.l1.built.length === 5 && L1Q.every(function (q, i) { return st.l1.q[i] === q.a; });
+    if (n === 2) return NET.slots.every(function (s) { return st.l2.place[s.id] === s.dev; });
+    if (n === 3) return !!st.l3.ok && st.l3.q === L3Q.a;
+    if (n === 4) return TICKETS.every(function (t) { return st.l4.solved[t.id]; });
+    if (n === 5) return bakValid().ok && pwInfo(st.l5.pw).ok && secureCount() === SWITCHES.length;
+    if (n === 6) return QUIZ.every(function (q, i) { return st.quiz[i] != null; });
+    return false;
+  }
+  function xp() {
+    var x = 0;
+    if (lvDone(1)) x += 100; else x += st.l1.built.length * 12;
+    NET.slots.forEach(function (s) { if (st.l2.place[s.id] === s.dev) x += 20; }); if (lvDone(2)) x += 10;
+    if (st.l3.ok) x += 120; if (st.l3.q === L3Q.a) x += 30;
+    TICKETS.forEach(function (t) { if (st.l4.solved[t.id]) x += t.sim ? 50 : 25; });
+    if (bakValid().ok) x += 50; if (pwInfo(st.l5.pw).ok) x += 50; x += Math.round(secureCount() / SWITCHES.length * 50);
+    QUIZ.forEach(function (q, i) { if (st.quiz[i] === q.a) x += 20; });
+    var h = 0; for (var k in st.hints) h += st.hints[k]; x -= h * 5;
+    return Math.max(0, x);
+  }
+  function rank(x) { var r = RANKS[0][1]; RANKS.forEach(function (k) { if (x >= k[0]) r = k[1]; }); return r; }
+  var lastXP = null;
+  function updXP(src) {
+    var x = xp(); $("xpv").textContent = x + " XP"; $("xpb").style.width = Math.min(100, x / 945 * 100) + "%";
+    if (lastXP != null && x > lastXP && src) { var r = src.getBoundingClientRect(), f = el("div", { class: "xpfly", text: "+" + (x - lastXP) + " XP", style: { left: (r.left + r.width / 2 - 30) + "px", top: (r.top - 10) + "px" } }); document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1300); }
+    lastXP = x; renderTabs(); save();
+  }
+
+  /* ===================== tabs ===================== */
+  var TABS = [["mission", "Брифінг"], ["l1", "1 · Шари"], ["l2", "2 · Мережа"], ["l3", "3 · Доступ"], ["l4", "4 · Підтримка"], ["l5", "5 · Захист"], ["cert", "Посвідчення"]];
+  var VIEWS = TABS.map(function (t) { return t[0]; }).concat(["teacher"]);
+  function tabDone(id) { return id === "mission" ? false : id === "cert" ? lvDone(6) : lvDone(+id.slice(1)); }
+  function renderTabs() { var b = $("tabs"); b.innerHTML = ""; TABS.forEach(function (t) { b.appendChild(el("button", { type: "button", class: "tab" + (tabDone(t[0]) ? " done" : ""), "aria-current": st.tab === t[0] ? "page" : null, onclick: function () { go(t[0]); } }, [el("span", { class: "ck", text: "✓" }), document.createTextNode(t[1])])); }); }
+  var hooks = {};
+  function go(id) { if (location.hash.slice(1) === id) show(); else location.hash = id; }
+  function show() {
+    var id = location.hash.slice(1);
+    $("hero").style.display = (!id || id === "mission") ? "" : "none";
+    if (VIEWS.indexOf(id) < 0) id = "mission";
+    st.tab = id; save(); VIEWS.forEach(function (v) { $("v-" + v).classList.toggle("on", v === id); });
+    if (hooks[id]) hooks[id](); renderTabs();
+    if (location.hash) { var top = $("hero").style.display === "none" ? 0 : $("v-mission").offsetTop - 70; window.scrollTo(0, Math.max(0, top)); }
+    setTimeout(function () { for (var k in orbits) orbits[k].fit(); }, 30);
+  }
+  window.addEventListener("hashchange", show);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-go]"); if (b) go(b.getAttribute("data-go")); });
+
+  /* ===================== hints ===================== */
+  var HINTS = {
+    l1: ["Почни з того, що можна торкнутися руками: процесор, пам’ять, диски.", "Між залізом і операційною системою стоять «перекладачі», які пояснюють ОС, як працювати з пристроєм.", "Порядок знизу вгору: Апаратне забезпечення → Драйвери → ОС → Програми → Користувач."],
+    l2: ["Дані з інтернету спершу мають пройти перевірку безпеки, а вже потім потрапити в мережу школи.", "Маршрутизатор з’єднує мережу школи з інтернетом, а комутатор роздає з’єднання всім пристроям усередині.", "Ланцюжок: Інтернет → A Брандмауер → B Маршрутизатор → C Комутатор, а від нього: сервер, комп’ютер, принтер і точка доступу Wi‑Fi."],
+    l3: ["Читай кожну вимогу як інструкцію для одного стовпця таблиці.", "Сисадмін керує системою, але не втручається в оцінки та роботи учнів.", "Сайт школи переглядають усі (👁), а змінює лише адміністратор (✎). Журнал: вчитель ✎, учень 👁."],
+    l4: ["Якщо щось «гальмує», треба подивитися, яка програма забирає ресурси.", "Немає інтернету? Перевір зв’язок командою ping, а налаштування мережі — командою ipconfig.", "Видалені файли повертають з резервної копії, нові користувачі — це облікові записи, підозрілі файли — антивірус, атаки з мережі — брандмауер."],
+    l5: ["Правило 3‑2‑1: 3 копії, 2 різні носії, 1 копія поза приміщенням.", "Другий розділ того ж диска — це не окремий носій: якщо диск зламається, зникнуть обидві копії.", "Безпечний стан: оновлення, брандмауер, антивірус і резервні копії увімкнено; права адміністратора учням, гість без пароля, автозапуск з флешок і однакові паролі вимкнено."]
+  };
+  function renderHints(k) { var b = $("hints-" + k); if (!b) return; b.innerHTML = ""; HINTS[k].slice(0, st.hints[k]).forEach(function (h, i) { b.appendChild(el("div", { text: "Підказка " + (i + 1) + ": " + h })); }); }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-hint]"); if (!b) return; var k = b.getAttribute("data-hint");
+    if (st.hints[k] >= HINTS[k].length) { toast("Усі підказки вже відкрито"); return; }
+    st.hints[k]++; renderHints(k); updXP();
+  });
+
+  /* ===================== hero rack ===================== */
+  (function () {
+    var w = $("rackWorld"), g = el("div", { class: "grp" });
+    var r = box(170, 140, 270, { top: "linear-gradient(135deg,#3a3f48,#23262c)", front: "#16181c", side: "linear-gradient(90deg,#2b2f36,#1f2228)", side2: "#262a31" });
+    r.style.left = "-90px"; r.style.top = "-75px";
+    var fr = r.front; fr.style.padding = "14px 12px"; fr.style.boxSizing = "border-box";
+    for (var i = 0; i < 7; i++) { var u = el("div", { class: "unit" }, [el("span", { class: "led" + (i % 3 === 1 ? " o" : i % 3 === 2 ? " b" : ""), style: { "animation-delay": (i * 0.37) + "s" } }), el("span", { class: "led", style: { "animation-delay": (i * 0.21 + .4) + "s" } }), el("span", { class: "slot" })]); fr.appendChild(u); }
+    g.appendChild(r);
+    var sh = el("div", { style: { position: "absolute", left: "-150px", top: "-130px", width: "300px", height: "260px", "border-radius": "50%", background: "radial-gradient(closest-side,rgba(0,0,0,.45),transparent)" } }); g.insertBefore(sh, r);
+    [["Мережа", -165, 40, 210], ["Облікові записи", 160, -10, 230], ["Резервні копії", 170, 80, 90], ["Оновлення", -160, -60, 130], ["Захист", 0, -120, 300]].forEach(function (c) { g.appendChild(bb(c[0], c[1], c[2], c[3], "chiptag")); });
+    w.appendChild(g);
+    var hw = $("rackWorld"), rx = 68, rz = -25, t0 = performance.now();
+    function apply() { hw.style.setProperty("--rx", rx + "deg"); hw.style.setProperty("--rz", rz + "deg"); }
+    if (fine) window.addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse" || $("hero").style.display === "none") return; rz = -25 + (e.clientX / innerWidth - .5) * 70; rx = 64 + (e.clientY / innerHeight - .5) * 14; apply(); });
+    else if (!reduced) (function loop(ts) { rz = -25 + Math.sin((ts - t0) / 2200) * 28; apply(); requestAnimationFrame(loop); })(0);
+    apply();
+  })();
+
+  /* ===================== MISSION ===================== */
+  var ROLES = [
+    ["SA", "#0071e3", "Системний адміністратор", "комп’ютери, сервери, ОС", "Встановлює й налаштовує ОС і програми, створює облікові записи, оновлює систему, робить резервні копії, відповідає на заявки користувачів."],
+    ["NA", "#14a06b", "Мережевий адміністратор", "мережа й Wi‑Fi", "Проєктує й налаштовує мережу: маршрутизатори, комутатори, точки доступу Wi‑Fi, стежить за швидкістю й стабільністю з’єднання."],
+    ["DB", "#8a3ffc", "Адміністратор баз даних", "дані школи", "Пам’ятаєш Проєкт 3? Він підтримує бази даних: структуру, доступ, резервні копії й швидкість запитів."],
+    ["SEC", "#e2453c", "Фахівець з кібербезпеки", "захист від атак", "Пам’ятаєш Проєкт 4? Шукає загрози, налаштовує брандмауери й антивіруси, навчає розпізнавати фішинг і фейки."],
+    ["ТИ", "#ff7a1a", "Користувач", "кожен із нас", "Теж відповідає за цифровий простір: не ділиться паролями, не відкриває підозрілих файлів, вчасно повідомляє про проблеми."]
+  ];
+  function renderMission() {
+    var r = $("roles"); r.innerHTML = "";
+    ROLES.forEach(function (x) { var b = el("button", { type: "button", class: "flip", "aria-label": x[2] + ". Торкнись, щоб перевернути" }, [el("div", { class: "flip-in" }, [el("div", { class: "fc f" }, [el("div", { class: "ico", text: x[0], style: { background: x[1] } }), el("div", null, [el("b", { text: x[2] }), el("br"), el("small", { text: x[3] })])]), el("div", { class: "fc b" }, [el("b", { text: x[2], style: { color: x[1] } }), el("span", { text: x[4] })])])]); b.addEventListener("click", function () { b.classList.toggle("on"); }); r.appendChild(b); });
+    var m = $("missions"); m.innerHTML = "";
+    [["l1", "Місія 1", "Шари системи", "3D-вежа: залізо, драйвери, ОС, програми, користувач"], ["l2", "Місія 2", "Мережа школи", "3D-серверна: брандмауер, маршрутизатор, комутатор"], ["l3", "Місія 3", "Доступ", "облікові записи й мінімальні привілеї"], ["l4", "Місія 4", "Підтримка", "заявки, Диспетчер завдань, командний рядок"], ["l5", "Місія 5", "Захист", "резервні копії 3‑2‑1, паролі, налаштування"]].forEach(function (x, i) {
+      var d = lvDone(i + 1); m.appendChild(el("button", { type: "button", class: "mcard" + (d ? " done" : ""), onclick: function () { go(x[0]); } }, [el("span", { class: "k", text: x[1] }), el("b", { text: x[2] }), el("small", { text: x[3] }), el("span", { class: "st", text: d ? "✓ ВИКОНАНО" : "ПОЧАТИ →" })]));
+    });
+  }
+  hooks.mission = renderMission;
+
+  /* ===================== L1 tower ===================== */
+  var LAYERS = [
+    { n: "Апаратне забезпечення", s: "процесор, пам’ять, диски", c: ["#3d4450", "#2a3039", "#323944"], adm: "Стежить за станом дисків і температурою, замінює деталі, підключає нові пристрої." },
+    { n: "Драйвери", s: "«перекладачі» для пристроїв", c: ["#6c4ad6", "#4f34a8", "#5c3fbf"], adm: "Встановлює й оновлює драйвери принтерів, відеокарт, мережевих карт." },
+    { n: "Операційна система", s: "Windows, Linux, macOS", c: ["#0071e3", "#0052a6", "#0062c4"], adm: "Налаштовує ОС, встановлює оновлення, створює облікові записи, вмикає захист." },
+    { n: "Прикладні програми", s: "браузер, Word, програми для уроків", c: ["#14a06b", "#0d7a51", "#11905f"], adm: "Встановлює лише дозволені програми, стежить за ліцензіями й оновленнями." },
+    { n: "Користувач", s: "учні, вчителі, адміністрація", c: ["#ff7a1a", "#d15f0c", "#e86c12"], adm: "Допомагає, навчає безпечної роботи, видає права доступу й приймає заявки." }
+  ];
+  var L1Q = [
+    { q: "Яка програма керує всіма ресурсами комп’ютера й дає змогу працювати іншим програмам?", o: ["Браузер", "Операційна система", "Драйвер принтера", "Антивірус"], a: 1 },
+    { q: "Що з цього НЕ входить в обов’язки системного адміністратора?", o: ["Створити обліковий запис новому вчителю", "Налаштувати Wi‑Fi у класі", "Написати контрольну роботу за учня", "Зробити резервну копію даних"], a: 2 }
+  ];
+  var trayOrder = null;
+  function renderTower() {
+    var w = $("towerWorld"); w.innerHTML = "";
+    var floor = el("div", { style: { position: "absolute", left: "-170px", top: "-170px", width: "340px", height: "340px", "border-radius": "28px", background: "rgba(0,0,0,.22)", "box-shadow": "inset 0 0 0 2px rgba(255,255,255,.08)" } }); w.appendChild(floor);
+    st.l1.built.forEach(function (li, i) {
+      var L = LAYERS[li], g = el("div", { class: "grp" }); g.style.transform = "translateZ(" + (i * 50 + 2) + "px)";
+      var b = box(220, 220, 42, { top: L.c[0], front: L.c[1], side: L.c[2] }); b.style.left = "-110px"; b.style.top = "-110px";
+      b.top.style.display = "grid"; b.top.style.placeItems = "center"; b.top.style.color = "#fff"; b.top.style.font = "800 17px var(--disp)"; b.top.style.textAlign = "center"; b.top.style.padding = "12px"; b.top.style.boxSizing = "border-box"; b.top.style.borderRadius = "6px"; b.top.textContent = i === st.l1.built.length - 1 ? L.n : "";
+      g.appendChild(b); w.appendChild(g);
+    });
+    if (st.l1.built.length === 5) w.appendChild(bb("ОС керує всім, що вище й нижче", 0, 0, 5 * 50 + 50, "k"));
+    var info = $("layerInfo"); info.innerHTML = "";
+    if (!st.l1.built.length) info.appendChild(el("p", { class: "note", text: "Шари з’являтимуться тут, щойно ти їх поставиш." }));
+    st.l1.built.slice().reverse().forEach(function (li) { var L = LAYERS[li]; info.appendChild(el("div", { class: "li" }, [el("i", { style: { background: L.c[0] } }), el("div", null, [el("b", { text: L.n }), document.createTextNode(L.adm)])])); });
+    if (!trayOrder) trayOrder = shuffle([0, 1, 2, 3, 4]);
+    var tr = $("tray"); tr.innerHTML = "";
+    trayOrder.forEach(function (li) { var L = LAYERS[li], used = st.l1.built.indexOf(li) >= 0; var b = el("button", { type: "button", class: "piece" + (used ? " used" : ""), style: { background: L.c[0] } }, [document.createTextNode(L.n), el("small", { text: L.s })]); b.addEventListener("click", function () { addLayer(li, b); }); tr.appendChild(b); });
+    $("l1next").textContent = st.l1.built.length === 5 ? "Вежу зібрано! Тепер дай відповідь на запитання нижче." : st.l1.built.length ? "Добре! Який шар іде наступним?" : "Обери шар, який має бути внизу.";
+    renderL1Quiz(); renderHints("l1");
+  }
+  var L1WHY = ["Унизу завжди «залізо»: без апаратного забезпечення нічого не запуститься.", "Драйвери стоять одразу над залізом: вони пояснюють операційній системі, як працювати з кожним пристроєм.", "Операційна система спирається на драйвери й керує всіма ресурсами комп’ютера.", "Програми працюють «поверх» операційної системи й користуються її можливостями.", "Нагорі — людина, заради якої все це працює."];
+  function addLayer(li, btn) {
+    var need = st.l1.built.length, m = $("l1msg");
+    if (li !== need) { shake(btn); m.innerHTML = ""; m.appendChild(el("div", { class: "msg bad", text: "Не той шар. " + (need === 0 ? "Подумай: на чому все тримається фізично?" : "Над шаром «" + LAYERS[need - 1].n + "» має бути щось, що безпосередньо з ним працює.") })); return; }
+    st.l1.built.push(li); m.innerHTML = ""; m.appendChild(el("div", { class: "msg ok", text: L1WHY[li] })); renderTower(); updXP(btn);
+  }
+  function renderL1Quiz() {
+    var b = $("l1quiz"); b.innerHTML = "";
+    if (st.l1.built.length < 5) { b.appendChild(el("p", { class: "note", text: "Запитання відкриються, коли вежу буде зібрано." })); return; }
+    L1Q.forEach(function (q, i) { b.appendChild(quizBlock(q, st.l1.q[i], function (k) { st.l1.q[i] = k; save(); renderL1Quiz(); updXP(); }, true)); });
+  }
+  function quizBlock(q, ans, cb, retry) {
+    var d = el("div", { class: "qz" }, [el("p", { text: q.q })]), o = el("div", { class: "opts" });
+    q.o.forEach(function (t, k) { var cls = ans == null ? "" : k === q.a && ans === q.a ? " good" : k === ans ? " wrong" : ""; o.appendChild(el("button", { type: "button", class: "opt" + cls, disabled: ans === q.a || (!retry && ans != null), text: t, onclick: function () { cb(k); } })); });
+    d.appendChild(o); if (ans != null && ans !== q.a && retry) d.appendChild(el("div", { class: "note", style: { "margin-top": "8px" }, text: "Спробуй ще раз." }));
+    return d;
+  }
+  hooks.l1 = renderTower;
+
+  /* ===================== L2 network ===================== */
+  var DEVS = {
+    fw: { n: "Брандмауер", c: "#e2453c", t: "FW", d: "Фільтрує трафік: пропускає дозволене й блокує небезпечне з’єднання." },
+    rt: { n: "Маршрутизатор", c: "#0071e3", t: "RT", d: "З’єднує мережу школи з інтернетом і вирішує, куди відправити дані." },
+    sw: { n: "Комутатор", c: "#5b6573", t: "SW", d: "Роздає з’єднання між пристроями всередині локальної мережі." },
+    sv: { n: "Сервер", c: "#111418", t: "SRV", d: "Потужний комп’ютер, який зберігає спільні файли й надає послуги іншим." },
+    pc: { n: "Комп’ютер", c: "#8a3ffc", t: "PC", d: "Робоче місце учня чи вчителя." },
+    pr: { n: "Принтер", c: "#a0a7b0", t: "PRN", d: "Друкує документи для всіх комп’ютерів мережі." },
+    ap: { n: "Точка доступу Wi‑Fi", c: "#14a06b", t: "AP", d: "Підключає ноутбуки, планшети й телефони до мережі без дроту." }
+  };
+  var NET = {
+    fixed: [{ id: "net", n: "Інтернет", cx: 65, cy: 65, c: "#4cb8ff" }, { id: "tab", n: "Планшети", cx: 455, cy: 455, c: "#ffb300" }],
+    slots: [
+      { id: "A", cx: 195, cy: 65, dev: "fw", r: "Перший рубіж: перевіряє все, що приходить з інтернету." },
+      { id: "B", cx: 325, cy: 65, dev: "rt", r: "З’єднує шкільну мережу з інтернетом." },
+      { id: "C", cx: 325, cy: 195, dev: "sw", r: "Центр локальної мережі: роздає з’єднання всім пристроям." },
+      { id: "D", cx: 455, cy: 195, dev: "sv", r: "Зберігає спільні файли й журнал школи." },
+      { id: "E", cx: 195, cy: 325, dev: "pc", r: "Робоче місце вчителя в кабінеті." },
+      { id: "F", cx: 455, cy: 325, dev: "pr", r: "Друкує документи для всіх кабінетів." },
+      { id: "G", cx: 325, cy: 455, dev: "ap", r: "Дає бездротовий доступ планшетам." }
+    ],
+    links: [["net", "A"], ["A", "B"], ["B", "C"], ["C", "D"], ["C", "E"], ["C", "F"], ["C", "G"], ["G", "tab"]]
+  };
+  var selSlot = null, selDev = null, l2checked = false;
+  function nodePos(id) { var f = NET.fixed.filter(function (x) { return x.id === id; })[0] || NET.slots.filter(function (x) { return x.id === id; })[0]; return f; }
+  function slotOk(id) { var s = nodePos(id); return !s.dev || st.l2.place[id] === s.dev; }
+  function devModel(type, color) {
+    var g = el("div", { class: "grp" }), spec = { fw: [92, 54, 46], rt: [80, 60, 24], sw: [96, 46, 18], sv: [58, 70, 112], pc: [78, 16, 58], pr: [78, 66, 44], ap: [50, 50, 16], net: [88, 88, 34], tab: [52, 72, 8] }[type];
+    var c = color, b = box(spec[0], spec[1], spec[2], { top: c, front: "color-mix(in srgb," + c + " 72%,#000)", side: "color-mix(in srgb," + c + " 82%,#000)" });
+    b.style.left = (-spec[0] / 2) + "px"; b.style.top = (-spec[1] / 2) + "px"; g.appendChild(b);
+    b.top.style.display = "grid"; b.top.style.placeItems = "center"; b.top.style.color = "#fff"; b.top.style.font = "800 13px var(--mono)"; b.top.textContent = (DEVS[type] && DEVS[type].t) || "";
+    b.top.style.borderRadius = "4px";
+    if (type === "rt") { var an = box(6, 6, 46, { top: "#333", front: "#222", side: "#2a2a2a" }); an.style.left = "28px"; an.style.top = "-22px"; g.appendChild(an); }
+    if (type === "pc") { var base = box(40, 30, 6, { top: "#d9d9de", front: "#aaa", side: "#bbb" }); base.style.left = "-20px"; base.style.top = "-6px"; g.insertBefore(base, b); b.front.style.background = "linear-gradient(#4cb8ff,#8a3ffc)"; }
+    if (type === "sv") { b.front.style.background = "repeating-linear-gradient(#1c1f24 0 14px,#2cff9a 14px 16px,#1c1f24 16px 22px)"; }
+    if (type === "fw") { b.front.style.background = "repeating-linear-gradient(90deg,#b8332b 0 22px,#8f241e 22px 24px),#b8332b"; }
+    return g;
+  }
+  function renderNet() {
+    var w = $("netWorld"); w.innerHTML = "";
+    var board = el("div", { class: "board" }); w.appendChild(board);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 520 520");
+    NET.links.forEach(function (l) { var a = nodePos(l[0]), b = nodePos(l[1]), live = l2checked && slotOk(l[0]) && slotOk(l[1]) && NET.slots.every(function (s) { return st.l2.place[s.id] === s.dev; }); var p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", "M" + a.cx + " " + a.cy + " L" + b.cx + " " + b.cy); p.setAttribute("class", "cable" + (live ? " live" : "")); svg.appendChild(p); });
+    board.appendChild(svg);
+    NET.fixed.forEach(function (f) { var g = devModel(f.id, f.c); g.style.left = f.cx + "px"; g.style.top = f.cy + "px"; board.appendChild(g); board.appendChild(bb(f.n, f.cx, f.cy, f.id === "net" ? 60 : 30)); });
+    NET.slots.forEach(function (s) {
+      var pl = st.l2.place[s.id], cls = "slot" + (selSlot === s.id ? " sel" : "") + (pl ? " filled" : "") + (l2checked && pl ? (pl === s.dev ? " right" : " wrongs") : "");
+      var d = el("div", { class: cls, text: s.id, role: "button", tabindex: "0", "aria-label": "Позиція " + s.id }); d.style.left = (s.cx - 52) + "px"; d.style.top = (s.cy - 52) + "px";
+      d.addEventListener("click", function () { pickSlot(s.id); }); board.appendChild(d);
+      if (pl) { var g = devModel(pl, DEVS[pl].c); g.style.left = s.cx + "px"; g.style.top = s.cy + "px"; g.style.pointerEvents = "none"; board.appendChild(g); var hgt = { fw: 46, rt: 24, sw: 18, sv: 112, pc: 58, pr: 44, ap: 16 }[pl]; board.appendChild(bb(s.id + " · " + DEVS[pl].n, s.cx, s.cy, hgt + 26, l2checked ? (pl === s.dev ? "" : "") : "")); }
+      else board.appendChild(bb(s.id, s.cx, s.cy, 20, "k"));
+    });
+    var sl = $("slotList"); sl.innerHTML = "";
+    NET.slots.forEach(function (s) { var pl = st.l2.place[s.id]; sl.appendChild(el("button", { type: "button", class: "sl" + (selSlot === s.id ? " sel" : "") + (l2checked && pl ? (pl === s.dev ? " right" : " wrongs") : ""), onclick: function () { pickSlot(s.id); } }, [el("span", { class: "k", text: s.id }), el("span", null, [el("b", { text: pl ? DEVS[pl].n : "порожньо" }), document.createTextNode(s.r)])])); });
+    var p = $("palette"); p.innerHTML = "";
+    Object.keys(DEVS).forEach(function (k) { p.appendChild(el("button", { type: "button", class: "dev" + (selDev === k ? " sel" : ""), onclick: function () { pickDev(k); } }, [el("i", { text: DEVS[k].t, style: { background: DEVS[k].c } }), document.createTextNode(DEVS[k].n)])); });
+    var dd = $("devDict"); dd.innerHTML = ""; Object.keys(DEVS).forEach(function (k) { dd.appendChild(el("div", null, [el("b", { text: DEVS[k].n + ". " }), document.createTextNode(DEVS[k].d)])); });
+    renderHints("l2");
+  }
+  function pickSlot(id) { selSlot = id; if (selDev) { putDev(); return; } renderNet(); }
+  function pickDev(k) { selDev = k; if (selSlot) { putDev(); return; } renderNet(); toast("Тепер обери позицію A–G"); }
+  function putDev() {
+    st.l2.place[selSlot] = selDev; selSlot = null; selDev = null; l2checked = false; save();
+    var all = NET.slots.every(function (s) { return st.l2.place[s.id]; }), m = $("l2msg"); m.innerHTML = "";
+    if (all) {
+      l2checked = true; var bad = NET.slots.filter(function (s) { return st.l2.place[s.id] !== s.dev; });
+      if (!bad.length) m.appendChild(el("div", { class: "msg ok", text: "Мережу зібрано! Дані йдуть з інтернету через брандмауер і маршрутизатор до комутатора, а звідти до всіх пристроїв школи." }));
+      else m.appendChild(el("div", { class: "msg bad", text: "Не все на своїх місцях: " + bad.map(function (s) { return s.id; }).join(", ") + ". Перечитай опис цих позицій і довідник пристроїв." }));
+    }
+    renderNet(); updXP($("palette"));
+  }
+  hooks.l2 = function () { var all = NET.slots.every(function (s) { return st.l2.place[s.id]; }); l2checked = all; renderNet(); };
+
+  /* ===================== L3 access ===================== */
+  var ROLES3 = ["Адміністратор", "Вчитель", "Учень", "Гість"], RES = ["Журнал оцінок", "Папка «Здати роботу»", "Налаштування комп’ютерів", "Сайт школи"];
+  var TARGET = [["n", "n", "w", "w"], ["w", "w", "n", "r"], ["r", "w", "n", "r"], ["n", "n", "n", "r"]];
+  var REQS = ["Оцінки в журналі виставляє й змінює лише вчитель. Учні можуть тільки переглядати журнал. Іншим доступ до журналу не потрібен.", "Учні здають роботи в папку «Здати роботу» (додають файли), а вчитель перевіряє й коментує їх. Іншим доступ не потрібен.", "Налаштування комп’ютерів змінює лише адміністратор.", "Сайт школи оновлює адміністратор, а переглядати його можуть усі."];
+  var VAL = { n: ["—", "немає"], r: ["👁", "читання"], w: ["✎", "зміна"] }, CYC = { n: "r", r: "w", w: "n" };
+  var L3Q = { q: "Сисадмін щодня читає пошту й новини. З якого облікового запису йому краще це робити?", o: ["З адміністраторського: так зручніше", "Зі звичайного, а адміністраторський — лише для налаштувань", "З гостьового без пароля"], a: 1 };
+  var l3err = null;
+  function mget(i, j) { return st.l3.m[i + "_" + j] || "n"; }
+  function renderL3() {
+    var t = $("matrix"); t.innerHTML = "";
+    var hr = el("tr", null, [el("th")]); RES.forEach(function (r) { hr.appendChild(el("th", { text: r })); }); t.appendChild(hr);
+    ROLES3.forEach(function (ro, i) {
+      var tr = el("tr", null, [el("th", { class: "r", text: ro })]);
+      RES.forEach(function (r, j) { var v = mget(i, j), cls = "cell" + (l3err ? (v === TARGET[i][j] ? " okc" : " err") : ""); var b = el("button", { type: "button", class: cls, "data-v": v, "aria-label": ro + ", " + r + ": " + VAL[v][1], onclick: function () { st.l3.m[i + "_" + j] = CYC[v]; st.l3.ok = false; l3err = null; save(); renderL3(); updXP(); } }, [el("span", { class: "ic", text: VAL[v][0] }), el("span", { text: VAL[v][1] })]); tr.appendChild(el("td", null, [b])); });
+      t.appendChild(tr);
+    });
+    var rq = $("reqs"); rq.innerHTML = ""; REQS.forEach(function (r) { rq.appendChild(el("li", { text: r })); });
+    var kc = $("keycards"); kc.innerHTML = "";
+    if (st.l3.ok) ROLES3.forEach(function (ro, i) {
+      var perms = RES.map(function (r, j) { return VAL[TARGET[i][j]][0] + " " + r; }).join("\n");
+      var f = el("button", { type: "button", class: "flip kc" }, [el("div", { class: "flip-in" }, [el("div", { class: "fc f" }, [el("div", { class: "chip" }), el("div", null, [el("b", { text: ro }), el("br"), el("small", { text: "Картка доступу · торкнись" })])]), el("div", { class: "fc b", style: { "white-space": "pre-line", "font-size": "12.5px" }, text: perms })])]);
+      f.addEventListener("click", function () { f.classList.toggle("on"); }); kc.appendChild(f);
+      setTimeout(function () { f.classList.add("on"); setTimeout(function () { f.classList.remove("on"); }, 900); }, 200 + i * 220);
+    });
+    var q = $("l3quiz"); q.innerHTML = ""; q.appendChild(quizBlock(L3Q, st.l3.q, function (k) { st.l3.q = k; save(); renderL3(); updXP(); }, true));
+    if (st.l3.q === L3Q.a) q.appendChild(el("div", { class: "msg ok", text: "Так. Якщо зловмисник чи вірус потрапить на комп’ютер під звичайним записом, він не зможе змінити систему. Це і є мінімальні привілеї." }));
+    renderHints("l3");
+  }
+  $("l3check").addEventListener("click", function () {
+    var errs = []; ROLES3.forEach(function (ro, i) { RES.forEach(function (r, j) { if (mget(i, j) !== TARGET[i][j]) errs.push([i, j]); }); });
+    var m = $("l3msg"); m.innerHTML = "";
+    if (!errs.length) { st.l3.ok = true; l3err = null; save(); m.appendChild(el("div", { class: "msg ok", text: "Права застосовано! Кожен має рівно стільки доступу, скільки потрібно для роботи: це принцип мінімальних привілеїв." })); renderL3(); updXP($("l3check")); return; }
+    l3err = true; var e = errs[0], tooMuch = { n: 0, r: 1, w: 2 }[mget(e[0], e[1])] > { n: 0, r: 1, w: 2 }[TARGET[e[0]][e[1]]];
+    m.appendChild(el("div", { class: "msg bad", text: "Помилок: " + errs.length + " (червоні клітинки). Наприклад, «" + ROLES3[e[0]] + "» → «" + RES[e[1]] + "»: " + (tooMuch ? "забагато прав. Перечитай вимогу " + (e[1] + 1) + "." : "замало прав. Перечитай вимогу " + (e[1] + 1) + ".") }));
+    renderL3(); shake($("matrix"));
+  });
+  hooks.l3 = renderL3;
+
+  /* ===================== L4 helpdesk ===================== */
+  var TOOLS = [
+    { id: "tm", n: "Диспетчер завдань", k: "Ctrl+Shift+Esc", c: "#0071e3", d: "показує запущені програми, навантаження на процесор і пам’ять, дає змогу завершити завислу програму" },
+    { id: "set", n: "Параметри Windows", k: "Win+I", c: "#5b6573", d: "змінює мову, принтер за замовчуванням, екран та інші налаштування системи" },
+    { id: "cmd", n: "Командний рядок", k: "Win+R → cmd", c: "#111418", d: "виконує команди, наприклад ping (перевірка зв’язку) та ipconfig (налаштування мережі)" },
+    { id: "acc", n: "Облікові записи", k: "Параметри → Облікові записи", c: "#8a3ffc", d: "створює користувачів, змінює паролі й права" },
+    { id: "bak", n: "Резервне копіювання", k: "Історія файлів / хмара", c: "#14a06b", d: "зберігає копії файлів і відновлює втрачене" },
+    { id: "upd", n: "Центр оновлення Windows", k: "Параметри → Windows Update", c: "#00a3c4", d: "встановлює оновлення, які закривають «діри» в безпеці" },
+    { id: "av", n: "Антивірус", k: "Безпека Windows", c: "#e2453c", d: "шукає й знешкоджує шкідливі програми у файлах" },
+    { id: "fw", n: "Брандмауер", k: "Безпека Windows → Брандмауер", c: "#ff7a1a", d: "блокує небажані мережеві з’єднання ззовні" },
+    { id: "log", n: "Журнал подій", k: "Win+R → eventvwr", c: "#a0742a", d: "записує, що й коли відбувалося в системі: помилки, перезавантаження, входи" }
+  ];
+  var TICKETS = [
+    { id: "t1", from: "Кабінет 12", p: "терміново", t: "Комп’ютер дуже гальмує, вентилятор шумить, програми не відкриваються.", tool: "tm", sim: "tm" },
+    { id: "t2", from: "Кабінет 7", p: "терміново", t: "На одному комп’ютері зник інтернет, а на сусідніх усе працює.", tool: "cmd", sim: "term" },
+    { id: "t3", from: "Директор", p: "сьогодні", t: "Прийшла нова вчителька фізики. Їй потрібен вхід до комп’ютера й доступ до журналу.", tool: "acc" },
+    { id: "t4", from: "Учень 9‑Б", p: "терміново", t: "Я випадково видалив свій проєкт із папки, а завтра захист!", tool: "bak" },
+    { id: "t5", from: "Кабінет 3", p: "сьогодні", t: "Windows повідомляє, що доступне важливе оновлення безпеки.", tool: "upd" },
+    { id: "t6", from: "Бібліотека", p: "терміново", t: "Гість приніс флешку, на ній якийсь дивний файл «фото.jpg.exe».", tool: "av" },
+    { id: "t7", from: "Вчителька англійської", p: "цього тижня", t: "Хочу змінити мову інтерфейсу на англійську й принтер за замовчуванням.", tool: "set" },
+    { id: "t8", from: "Сервер", p: "терміново", t: "Невідомий комп’ютер з інтернету раз у раз намагається під’єднатися до шкільного сервера.", tool: "fw" },
+    { id: "t9", from: "Сервер", p: "сьогодні", t: "Сервер уночі несподівано перезавантажився. Треба з’ясувати чому.", tool: "log" }
+  ];
+  function tool(id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; }
+  function renderTickets() {
+    var b = $("tickets"); b.innerHTML = "";
+    TICKETS.forEach(function (t, i) { var s = st.l4.solved[t.id]; b.appendChild(el("button", { type: "button", class: "tk" + (s ? " solved" : "") + (st.l4.active === t.id ? " act" : ""), onclick: function () { st.l4.active = t.id; save(); renderL4(); var a = $("activeTicket"); if (a.scrollIntoView) a.scrollIntoView({ behavior: "smooth", block: "start" }); } }, [el("span", { class: "n", text: "#" + (101 + i) + " · " + t.from }), el("b", { text: t.t }), el("span", { class: "s", text: s ? "" : "● " + t.p })])); });
+  }
+  function renderL4() {
+    renderTickets();
+    var a = $("activeTicket"), t = TICKETS.filter(function (x) { return x.id === st.l4.active; })[0]; a.innerHTML = "";
+    var sim = $("simArea"); sim.innerHTML = "";
+    if (!t) { a.appendChild(el("h3", { text: "Обери заявку на дошці" })); a.appendChild(el("p", { class: "note", text: "Розв’язано: " + Object.keys(st.l4.solved).length + " з " + TICKETS.length + "." })); }
+    else {
+      a.appendChild(el("span", { class: "mono note", text: "ЗАЯВКА #" + (101 + TICKETS.indexOf(t)) + " · " + t.from })); a.appendChild(el("h3", { style: { "margin-top": "6px" }, text: t.t }));
+      if (st.l4.solved[t.id]) a.appendChild(el("div", { class: "msg ok", text: "Заявку закрито інструментом «" + tool(t.tool).n + "»." }));
+      else if (st.l4.tries[t.id] === t.tool && t.sim) a.appendChild(el("div", { class: "msg tip", text: "Правильний інструмент! Тепер розв’яжи проблему в симуляторі нижче." }));
+      else a.appendChild(el("p", { class: "note", text: "Яким інструментом скористаєшся? Обери на поясі праворуч." }));
+      if (!st.l4.solved[t.id] && st.l4.tries[t.id] === t.tool && t.sim === "tm") sim.appendChild(simTM(t));
+      if (!st.l4.solved[t.id] && st.l4.tries[t.id] === t.tool && t.sim === "term") sim.appendChild(simTerm(t));
+    }
+    var tb = $("tools"); tb.innerHTML = "";
+    TOOLS.forEach(function (x) { tb.appendChild(el("button", { type: "button", class: "tool", onclick: function (e) { useTool(x, e.currentTarget); } }, [el("span", { class: "ti", text: x.n.slice(0, 2).toUpperCase(), style: { background: x.c } }), el("b", { text: x.n }), el("small", { text: x.k })])); });
+    renderHints("l4");
+  }
+  function useTool(x, btn) {
+    var t = TICKETS.filter(function (y) { return y.id === st.l4.active; })[0];
+    if (!t) { toast("Спершу обери заявку на дошці"); return; }
+    if (st.l4.solved[t.id]) { toast("Цю заявку вже закрито"); return; }
+    if (x.id !== t.tool) { shake(btn); var a = $("activeTicket"), old = a.querySelector(".msg"); if (old) old.remove(); a.appendChild(el("div", { class: "msg bad", text: "«" + x.n + "» " + x.d + ". Для цієї заявки потрібне інше." })); return; }
+    st.l4.tries[t.id] = x.id;
+    if (!t.sim) { st.l4.solved[t.id] = true; toast("Заявку закрито!"); }
+    save(); renderL4(); updXP(btn);
+  }
+  /* Task Manager sim */
+  var PROCS = [["System", "Система Windows", 1, .1, 1], ["explorer.exe", "Провідник Windows", 2, .2, 1], ["svchost.exe", "Служби Windows", 3, .3, 1], ["chrome.exe", "Браузер Google Chrome", 4, .9, 0], ["WINWORD.EXE", "Microsoft Word", 1, .3, 0], ["SuperBoost_Free.exe", "Видавець: невідомо", 87, 2.1, 0]];
+  var tmState = { sort: false, sel: -1, killed: {} };
+  function simTM(t) {
+    var wrap = el("div", { class: "sheet tight" }), win = el("div", { class: "win" });
+    wrap.appendChild(el("h3", { text: "Симулятор: Диспетчер завдань" }));
+    wrap.appendChild(el("p", { class: "note", text: "Знайди програму, яка забирає найбільше ресурсів, і заверши її. Порада: натисни на заголовок «ЦП», щоб відсортувати. Системні процеси не чіпай!" }));
+    win.appendChild(el("div", { class: "tb" }, [el("i"), el("i"), el("i"), document.createTextNode("Диспетчер завдань")]));
+    var rows = PROCS.map(function (p, i) { return { p: p, i: i }; }).filter(function (r) { return !tmState.killed[r.i]; });
+    if (tmState.sort) rows.sort(function (a, b) { return b.p[2] - a.p[2]; });
+    var total = rows.reduce(function (s, r) { return s + r.p[2]; }, 0);
+    win.appendChild(el("div", { class: "cpu" }, [el("span", { text: "ЦП: " + total + " %" }), el("div", { class: "bar" }, [el("i", { style: { width: Math.min(100, total) + "%" } })])]));
+    var tbl = el("table", { class: "tm" }), hr = el("tr");
+    [["Ім’я", 0], ["Опис", 0], ["ЦП ↓", 1], ["Пам’ять", 0]].forEach(function (h) { hr.appendChild(el("th", { text: h[0], onclick: h[1] ? function () { tmState.sort = !tmState.sort; rerenderSim(); } : null })); });
+    tbl.appendChild(hr);
+    rows.forEach(function (r) { var p = r.p, tr = el("tr", { class: tmState.sel === r.i ? "sel" : "", onclick: function () { tmState.sel = r.i; rerenderSim(); } }, [el("td", { text: p[0] }), el("td", { text: p[1] }), el("td", { class: p[2] > 50 ? "hot" : "", text: p[2] + " %" }), el("td", { text: String(p[3]).replace(".", ",") + " ГБ" })]); tbl.appendChild(tr); });
+    var sc = el("div", { style: { "overflow-x": "auto" } }, [tbl]); win.appendChild(sc);
+    var msg = el("div");
+    win.appendChild(el("div", { class: "row", style: { padding: "10px 12px", "justify-content": "flex-end" } }, [el("button", { type: "button", class: "btn sm dark", text: "Зняти завдання", onclick: function (e) {
+      if (tmState.sel < 0) { toast("Спершу вибери рядок"); return; }
+      var p = PROCS[tmState.sel];
+      if (p[4]) { msg.innerHTML = ""; msg.appendChild(el("div", { class: "msg bad", text: "«" + p[0] + "» — системний процес. Якщо його завершити, Windows може зависнути або перезавантажитися. Шукай програму з найбільшим ЦП і невідомим видавцем." })); return; }
+      if (p[2] < 50) { msg.innerHTML = ""; msg.appendChild(el("div", { class: "msg bad", text: "«" + p[0] + "» майже не навантажує процесор. Завершиш її — користувач втратить незбережену роботу, а гальмування залишиться." })); return; }
+      tmState.killed[tmState.sel] = true; tmState.sel = -1; st.l4.solved[t.id] = true; save(); toast("Процесор звільнено!"); renderL4(); updXP(e.target);
+      $("simArea").appendChild(el("div", { class: "msg ok", text: "Готово! Навантаження впало з 98 % до 11 %. Далі сисадмін видалить «SuperBoost_Free.exe» і перевірить комп’ютер антивірусом: програми «прискорювачі» від невідомих видавців часто бувають шкідливими." }));
+    } })]));
+    wrap.appendChild(win); wrap.appendChild(msg);
+    return wrap;
+  }
+  function rerenderSim() { var t = TICKETS.filter(function (x) { return x.id === st.l4.active; })[0]; var s = $("simArea"); s.innerHTML = ""; s.appendChild(t.sim === "tm" ? simTM(t) : simTerm(t)); }
+  /* Terminal sim */
+  var term = { lines: [], fixed: false, pinged: false, ipc: false, asked: false };
+  function termOut(cmd) {
+    var c = cmd.trim(), lc = c.toLowerCase(), out = "";
+    if (!c) return "";
+    if (lc === "help") out = "Доступні в симуляторі команди:\n  ping 8.8.8.8   перевірити зв’язок з інтернетом\n  ping google.com\n  ipconfig       показати налаштування мережі\n  hostname       ім’я комп’ютера\n  whoami         хто увійшов у систему\n  cls            очистити екран";
+    else if (lc === "cls") { term.lines = []; return null; }
+    else if (lc === "hostname") out = "PC-KAB7-05";
+    else if (lc === "whoami") out = "school\\teacher7";
+    else if (lc.indexOf("ping") === 0) {
+      var host = c.split(/\s+/)[1] || "8.8.8.8", ip = host === "google.com" ? "142.250.186.78" : host;
+      term.pinged = true;
+      if (!term.fixed) out = "Обмін пакетами з " + host + " з 32 байтами даних:\nЗагальний збій.\nЗагальний збій.\nЗагальний збій.\nЗагальний збій.\n\nСтатистика Ping для " + host + ":\n    Пакетів: відправлено = 4, отримано = 0, втрачено = 4 (100% втрат)";
+      else { out = "Обмін пакетами з " + host + " [" + ip + "] з 32 байтами даних:"; for (var i = 0; i < 4; i++) out += "\nВідповідь від " + ip + ": число байтів=32 час=" + (12 + i) + "мс TTL=117"; out += "\n\nСтатистика Ping для " + ip + ":\n    Пакетів: відправлено = 4, отримано = 4, втрачено = 0 (0% втрат)"; }
+    }
+    else if (lc.indexOf("ipconfig") === 0) { term.ipc = true; out = "Налаштування протоколу IP для Windows\n\nАдаптер Ethernet Ethernet:\n\n" + (term.fixed ? "   DNS-суфікс підключення. . . . . : school.local\n   IPv4-адреса. . . . . . . . . . . : 192.168.1.37\n   Маска підмережі . . . . . . . . : 255.255.255.0\n   Основний шлюз. . . . . . . . . . : 192.168.1.1" : "   Стан носія . . . . . . . . . . . : Носій від'єднано\n   DNS-суфікс підключення. . . . . :"); }
+    else out = "'" + c.split(/\s+/)[0] + "' не розпізнано як внутрішню або зовнішню команду,\nвиконувану програму або пакетний файл.";
+    return out;
+  }
+  function simTerm(t) {
+    var wrap = el("div", { class: "sheet tight" }), win = el("div", { class: "win" });
+    wrap.appendChild(el("h3", { text: "Симулятор: командний рядок" }));
+    wrap.appendChild(el("p", { class: "note", text: term.fixed ? "Кабель підключено. Перевір зв’язок ще раз: ping 8.8.8.8." : "Крок 1: перевір зв’язок з інтернетом (ping 8.8.8.8). Крок 2: подивись налаштування мережі (ipconfig). Команди можна вводити або натискати внизу." }));
+    win.appendChild(el("div", { class: "tb" }, [el("i"), el("i"), el("i"), document.createTextNode("Командний рядок")]));
+    var scr = el("div", { class: "term" });
+    var head = "Microsoft Windows [Version 10.0.22631]\n(c) Корпорація Майкрософт. Усі права захищено.\n\n";
+    scr.appendChild(document.createTextNode(head));
+    term.lines.forEach(function (l) { scr.appendChild(el("span", { class: "p", text: "C:\\Users\\teacher7>" })); scr.appendChild(document.createTextNode(l.c + "\n" + (l.o ? l.o + "\n" : "") + "\n")); });
+    var line = el("div"), inp = el("input", { type: "text", "aria-label": "Команда", autocomplete: "off", spellcheck: "false", autocapitalize: "off" });
+    line.appendChild(el("span", { class: "p", text: "C:\\Users\\teacher7>" })); line.appendChild(inp); scr.appendChild(line);
+    function run(c) { var o = termOut(c); if (o !== null) term.lines.push({ c: c, o: o }); afterRun(t); rerenderSim(); setTimeout(function () { var s = document.querySelector(".term"); if (s) s.scrollTop = s.scrollHeight; var i = document.querySelector(".term input"); if (i && fine) i.focus(); }, 0); }
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") run(inp.value); });
+    win.appendChild(scr);
+    var ch = el("div", { class: "cmdchips" }); ["ping 8.8.8.8", "ipconfig", "hostname", "whoami", "help", "cls"].forEach(function (c) { ch.appendChild(el("button", { type: "button", text: c, onclick: function () { run(c); } })); }); win.appendChild(ch);
+    wrap.appendChild(win);
+    if (term.pinged && term.ipc && !term.fixed) {
+      var q = { q: "Діагноз: «Носій від’єднано». Що зробить сисадмін?", o: ["Перевстановить Windows", "Перевірить, чи підключено мережевий кабель", "Купить новий комп’ютер", "Вимкне брандмауер"], a: 1 };
+      wrap.appendChild(quizBlock(q, term.asked === false ? null : term.asked, function (k) { term.asked = k; if (k === 1) { term.fixed = true; toast("Кабель був висмикнутий. Підключено!"); } rerenderSim(); }, true));
+    }
+    setTimeout(function () { scr.scrollTop = scr.scrollHeight; }, 0);
+    return wrap;
+  }
+  function afterRun(t) { var last = term.lines[term.lines.length - 1]; if (term.fixed && last && /^ping/i.test(last.c) && !st.l4.solved[t.id]) { st.l4.solved[t.id] = true; save(); toast("Інтернет працює! Заявку закрито."); updXP($("tools")); setTimeout(renderTickets, 0); } }
+  hooks.l4 = renderL4;
+
+  /* ===================== L5 security ===================== */
+  var MEDIA = [
+    { id: "part", n: "Другий розділ того ж диска (D:)", t: "D:", c: "#5b6573", kind: "same", off: false },
+    { id: "ssd", n: "Зовнішній SSD-диск у шафі", t: "SSD", c: "#111418", kind: "ext", off: false },
+    { id: "nas", n: "Мережеве сховище NAS у серверній", t: "NAS", c: "#0071e3", kind: "nas", off: false },
+    { id: "cloud", n: "Хмарне сховище (Google Диск)", t: "☁", c: "#4cb8ff", kind: "cloud", off: true },
+    { id: "flash", n: "Флешка в тому ж кабінеті", t: "USB", c: "#ff7a1a", kind: "flash", off: false }
+  ];
+  function med(id) { return MEDIA.filter(function (m) { return m.id === id; })[0]; }
+  function bakValid() {
+    var b = st.l5.bak.map(med), r = { three: b.length === 2, two: b.length >= 1 && b.every(function (m) { return m.kind !== "same"; }), one: b.some(function (m) { return m.off; }) };
+    r.ok = r.three && r.two && r.one; return r;
+  }
+  function renderShelf() {
+    var w = $("shelfWorld"); w.innerHTML = "";
+    var items = [{ t: "ПК", c: "#8a3ffc", n: "Копія 1: оригінал" }].concat([0, 1].map(function (i) { var m = med(st.l5.bak[i]); return m ? { t: m.t, c: m.c, n: "Копія " + (i + 2) + ": " + m.t } : null; }));
+    items.forEach(function (it, i) {
+      var x = (i - 1) * 140, pl = box(110, 110, 14, { top: "#e9e5d9", front: "#bdb7a6", side: "#cfc9b8" }); pl.style.left = (x - 55) + "px"; pl.style.top = "-55px"; w.appendChild(pl);
+      if (it) { var g = el("div", { class: "grp" }); g.style.transform = "translateZ(14px)"; var b = box(70, 70, 56, { top: it.c, front: "color-mix(in srgb," + it.c + " 70%,#000)", side: "color-mix(in srgb," + it.c + " 82%,#000)" }); b.style.left = (x - 35) + "px"; b.style.top = "-35px"; b.top.style.display = "grid"; b.top.style.placeItems = "center"; b.top.style.color = "#fff"; b.top.style.font = "800 16px var(--mono)"; b.top.textContent = it.t; g.appendChild(b); w.appendChild(g); w.appendChild(bb(it.n, x, 0, 100)); }
+      else w.appendChild(bb("Копія " + (i + 1) + ": ?", x, 0, 50, "k"));
+    });
+    var mb = $("media"); mb.innerHTML = "";
+    MEDIA.forEach(function (m) { var on = st.l5.bak.indexOf(m.id) >= 0; mb.appendChild(el("button", { type: "button", class: "mbtn" + (on ? " on" : ""), onclick: function (e) { var i = st.l5.bak.indexOf(m.id); if (i >= 0) st.l5.bak.splice(i, 1); else { if (st.l5.bak.length >= 2) st.l5.bak.shift(); st.l5.bak.push(m.id); } save(); renderShelf(); updXP(e.currentTarget); } }, [el("i", { text: m.t, style: { background: m.c } }), document.createTextNode(m.n)])); });
+    var v = bakValid(), r = $("bakRules"); r.innerHTML = "";
+    [[v.three, "3 копії даних (оригінал + 2)"], [v.two, "2 різні фізичні носії (не той самий диск)"], [v.one, "1 копія поза приміщенням (на випадок пожежі чи крадіжки)"]].forEach(function (x) { r.appendChild(el("div", { class: x[0] ? "on" : "" }, [el("span", { class: "d", text: x[0] ? "✓" : "!" }), el("span", { text: x[1] })])); });
+    if (st.l5.bak.indexOf("part") >= 0) r.appendChild(el("div", { class: "msg bad", text: "Розділ D: — це той самий фізичний диск. Якщо він зламається, зникнуть обидві копії." }));
+    if (v.ok) r.appendChild(el("div", { class: "msg ok", text: "Правило 3‑2‑1 виконано! Тепер дані переживуть і поломку диска, і навіть пожежу в школі." }));
+  }
+  var COMMON = ["qwerty", "12345", "password", "пароль", "admin", "school", "школа", "111111", "abc", "iloveyou", "йцукен"];
+  function pwInfo(p) {
+    p = p || ""; var low = /[a-zа-яіїєґ]/.test(p), up = /[A-ZА-ЯІЇЄҐ]/.test(p), dig = /\d/.test(p), sym = /[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9]/.test(p), lp = p.toLowerCase();
+    var common = COMMON.some(function (c) { return lp.indexOf(c) >= 0; }) || /(19|20)\d\d/.test(p) && p.length < 14;
+    var classes = [low, up, dig, sym].filter(Boolean).length, len = p.length;
+    var pool = (low ? 33 : 0) + (up ? 33 : 0) + (dig ? 10 : 0) + (sym ? 20 : 0) || 1, bits = len * Math.log2(pool) - (common ? 30 : 0);
+    return { len: len >= 12, cls: classes >= 3, common: !common && len > 0, ok: len >= 12 && classes >= 3 && !common, bits: Math.max(0, bits) };
+  }
+  function crack(bits) { var s = Math.pow(2, bits) / 1e10; if (s < 1) return "миттєво"; if (s < 3600) return Math.round(s / 60) + " хв"; if (s < 86400 * 365) return Math.round(s / 86400) + " дн."; var y = s / 31536000; return y > 1e6 ? "мільйони років" : Math.round(y) + " р."; }
+  function renderPw() {
+    var p = st.l5.pw, i = pwInfo(p), pct = Math.min(100, i.bits / 90 * 100);
+    $("pwm").style.width = pct + "%"; $("pwm").style.background = i.ok ? "#14a06b" : pct > 40 ? "#ffb300" : "#e2453c";
+    $("pwt").textContent = p ? "Злам перебором: " + crack(i.bits) : "";
+    var r = $("pwRules"); r.innerHTML = "";
+    [[i.len, "Щонайменше 12 символів"], [i.cls, "Три з чотирьох: малі, великі літери, цифри, символи"], [i.common, "Без поширених слів і дат (qwerty, 12345, пароль, рік народження)"]].forEach(function (x) { r.appendChild(el("div", { class: x[0] ? "on" : "" }, [el("span", { class: "d", text: x[0] ? "✓" : "!" }), el("span", { text: x[1] })])); });
+  }
+  var WORDS = ["Слон", "Ракета", "Борщ", "Комета", "Пінгвін", "Вулкан", "Кавун", "Маяк", "Дракон", "Їжак", "Фенікс", "Трамвай"];
+  var SWITCHES = [["upd", "Автоматичні оновлення", true], ["fw", "Брандмауер", true], ["av", "Антивірус у реальному часі", true], ["bak", "Щоденне резервне копіювання", true], ["adm", "Учні працюють із правами адміністратора", false], ["guest", "Гостьовий обліковий запис без пароля", false], ["auto", "Автозапуск програм із флешок", false], ["same", "Однаковий пароль на всіх комп’ютерах", false]];
+  function swInit() { if (!st.l5.sw) { st.l5.sw = {}; SWITCHES.forEach(function (s, i) { st.l5.sw[s[0]] = i % 2 === 0 ? !s[2] : s[2]; }); st.l5.sw.upd = false; st.l5.sw.adm = true; save(); } }
+  function secureCount() { swInit(); return SWITCHES.filter(function (s) { return st.l5.sw[s[0]] === s[2]; }).length; }
+  var SWWHY = { upd: "Оновлення закривають уразливості, якими користуються віруси.", fw: "Брандмауер блокує небажані з’єднання з мережі.", av: "Антивірус перевіряє файли щойно ти їх відкриваєш.", bak: "Без резервних копій втрачені дані не повернути.", adm: "З правами адміністратора будь-яка програма зможе змінити систему.", guest: "Гість без пароля — відчинені двері для будь-кого.", auto: "Через автозапуск з флешок поширюються віруси.", same: "Якщо один пароль викрадуть, відкриються всі комп’ютери." };
+  function renderSw() {
+    var b = $("switches"); b.innerHTML = "";
+    SWITCHES.forEach(function (s) { var v = st.l5.sw[s[0]], t = el("button", { type: "button", class: "tg", "aria-pressed": String(v), "aria-label": s[1], onclick: function (e) { st.l5.sw[s[0]] = !v; save(); renderSw(); updXP(e.currentTarget); if (st.l5.sw[s[0]] === s[2]) toast(SWWHY[s[0]]); } }); b.appendChild(el("div", { class: "sw" }, [el("span", { text: s[1] }), t])); });
+    var c = secureCount(), p = Math.round(c / SWITCHES.length * 100); $("shieldPct").textContent = p + "%";
+    $("shieldBg").style.background = p === 100 ? "linear-gradient(135deg,#2cff9a,#0b8a5a)" : p >= 60 ? "linear-gradient(135deg,#ffd54a,#e08a00)" : "linear-gradient(135deg,#ff8a80,#c62828)";
+  }
+  $("pw").addEventListener("input", function () { st.l5.pw = $("pw").value; save(); renderPw(); updXP(); });
+  $("pwgen").addEventListener("click", function () { var w = shuffle(WORDS).slice(0, 3); $("pw").value = w.join("-") + "-" + (10 + Math.floor(Math.random() * 89)) + "!"; st.l5.pw = $("pw").value; save(); renderPw(); updXP($("pwgen")); toast("Парольна фраза: легко запам’ятати, важко зламати"); });
+  hooks.l5 = function () { swInit(); renderShelf(); $("pw").value = st.l5.pw; renderPw(); renderSw(); renderHints("l5"); };
+
+  /* ===================== CERT ===================== */
+  var QUIZ = [
+    { q: "Хто такий системний адміністратор?", o: ["Фахівець, який налаштовує й підтримує комп’ютери, мережу, облікові записи й захист", "Програміст, який створює комп’ютерні ігри", "Продавець комп’ютерної техніки", "Вчитель інформатики"], a: 0 },
+    { q: "Яке сполучення клавіш відкриває Диспетчер завдань?", o: ["Win + I", "Ctrl + Shift + Esc", "Ctrl + C", "Alt + F4"], a: 1 },
+    { q: "Що перевіряє команда ping?", o: ["Швидкість процесора", "Чи є зв’язок з іншим комп’ютером чи сайтом", "Скільки місця на диску", "Пароль користувача"], a: 1 },
+    { q: "Принцип мінімальних привілеїв означає, що…", o: ["усі користувачі мають права адміністратора", "кожен отримує лише ті права, які потрібні для роботи", "паролі мають бути короткими", "доступ мають лише вчителі"], a: 1 },
+    { q: "Правило резервного копіювання 3‑2‑1 — це…", o: ["3 паролі, 2 логіни, 1 адміністратор", "3 копії, 2 різні носії, 1 копія поза приміщенням", "3 диски в одному комп’ютері", "копіювати дані раз на 3 місяці"], a: 1 },
+    { q: "Який пристрій роздає з’єднання між комп’ютерами всередині локальної мережі?", o: ["Комутатор", "Принтер", "Брандмауер", "Монітор"], a: 0 }
+  ];
+  function renderCert() {
+    var f = $("finalQuiz"); f.innerHTML = ""; f.appendChild(el("h3", { text: "Фінальна перевірка" })); f.appendChild(el("p", { class: "note", text: "Одна спроба на кожне запитання." }));
+    QUIZ.forEach(function (q, i) { f.appendChild(quizBlock(q, st.quiz[i], function (k) { st.quiz[i] = k; save(); renderCert(); updXP(); }, false)); });
+    var score = QUIZ.filter(function (q, i) { return st.quiz[i] === q.a; }).length, answered = QUIZ.filter(function (q, i) { return st.quiz[i] != null; }).length;
+    if (answered === QUIZ.length) f.appendChild(el("div", { class: "msg " + (score >= 5 ? "ok" : "tip"), text: "Результат: " + score + " з " + QUIZ.length + "." }));
+    var x = xp(), c = $("idcard"); c.innerHTML = "";
+    var lv = el("div", { class: "lvls" }); for (var i = 1; i <= 5; i++) lv.appendChild(el("i", { class: lvDone(i) ? "on" : "", text: String(i) }));
+    c.appendChild(el("div", { class: "row" }, [el("span", { class: "t", text: "ПОСВІДЧЕННЯ · SYS/ADMIN LAB" }), el("span", { class: "sp" }), lv]));
+    c.appendChild(el("div", { class: "chipc" }));
+    c.appendChild(el("div", { class: "nm", text: st.name || "Впиши ім’я на початку" }));
+    c.appendChild(el("div", { class: "rk", text: rank(x) }));
+    c.appendChild(el("div", { class: "ft" }, [el("span", { text: x + " XP · тест " + score + "/6" }), el("span", { text: "9 клас · " + new Date().toLocaleDateString("uk-UA") })]));
+    var t = $("progTbl"); t.innerHTML = "";
+    [["Місія 1 · Шари", 1], ["Місія 2 · Мережа", 2], ["Місія 3 · Доступ", 3], ["Місія 4 · Підтримка (" + Object.keys(st.l4.solved).length + "/9)", 4], ["Місія 5 · Захист", 5], ["Фінальна перевірка", 6]].forEach(function (r) { t.appendChild(el("tr", null, [el("td", { text: r[0] }), el("td", { text: lvDone(r[1]) ? "✓" : "—", style: { color: lvDone(r[1]) ? "var(--ok)" : "var(--muted)", "font-weight": "700" } })])); });
+    var h = 0; for (var k in st.hints) h += st.hints[k]; t.appendChild(el("tr", null, [el("td", { text: "Використано підказок" }), el("td", { text: String(h) })]));
+  }
+  (function () { var c = $("idcard"); c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height; c.style.transform = "rotateY(" + ((px - .5) * 18) + "deg) rotateX(" + ((.5 - py) * 14) + "deg)"; c.style.setProperty("--gx", px * 100 + "%"); c.style.setProperty("--gy", py * 100 + "%"); }); c.addEventListener("pointerleave", function () { c.style.transform = ""; }); })();
+  $("printBtn").addEventListener("click", function () { try { window.print(); } catch (e) {} });
+  var resetArm = false; $("resetBtn").addEventListener("click", function () { if (!resetArm) { resetArm = true; $("resetBtn").textContent = "Точно? Натисни ще раз"; setTimeout(function () { resetArm = false; $("resetBtn").textContent = "Почати спочатку"; }, 4000); return; } var n = st.name; st = defaults(); st.name = n; term = { lines: [], fixed: false, pinged: false, ipc: false, asked: false }; tmState = { sort: false, sel: -1, killed: {} }; trayOrder = null; save(); location.hash = "mission"; location.reload(); });
+  hooks.cert = renderCert;
+
+  /* ===================== teacher ===================== */
+  (function () {
+    var a = $("answers");
+    a.appendChild(el("p", null, [el("b", { text: "Місія 1: " }), document.createTextNode("Апаратне забезпечення → Драйвери → ОС → Програми → Користувач. Тест: ОС; «написати контрольну за учня».")]));
+    a.appendChild(el("p", null, [el("b", { text: "Місія 2: " }), document.createTextNode(NET.slots.map(function (s) { return s.id + " " + DEVS[s.dev].n; }).join(", ") + ".")]));
+    a.appendChild(el("p", null, [el("b", { text: "Місія 3: " }), document.createTextNode(ROLES3.map(function (r, i) { return r + ": " + RES.map(function (x, j) { return VAL[TARGET[i][j]][1]; }).join(" / "); }).join("; ") + ". Ситуація: звичайний обліковий запис.")]));
+    a.appendChild(el("p", null, [el("b", { text: "Місія 4: " }), document.createTextNode(TICKETS.map(function (t, i) { return "#" + (101 + i) + " " + tool(t.tool).n; }).join(", ") + ". Симулятори: завершити SuperBoost_Free.exe; ping → ipconfig → перевірити кабель → ping.")]));
+    a.appendChild(el("p", null, [el("b", { text: "Місія 5: " }), document.createTextNode("копії: хмара + SSD або NAS (не розділ D:); пароль ≥12 символів, 3 типи знаків; перемикачі 1–4 увімкнено, 5–8 вимкнено.")]));
+    a.appendChild(el("p", null, [el("b", { text: "Фінал: " }), document.createTextNode("1 — фахівець; 2 — Ctrl+Shift+Esc; 3 — зв’язок; 4 — лише потрібні права; 5 — 3‑2‑1; 6 — комутатор.")]));
+  })();
+
+  /* ===================== init ===================== */
+  $("who").value = st.name; $("who").addEventListener("input", function () { st.name = $("who").value; save(); });
+  orbit("towerScene", "towerWorld", { rx: 62, rz: -35, auto: 0.12, size: 420, sizeH: 470, minX: 40, maxX: 80 });
+  orbit("netScene", "netWorld", { rx: 52, rz: -32, size: 640, sizeH: 560, minX: 25, maxX: 70 });
+  orbit("shelfScene", "shelfWorld", { rx: 62, rz: -18, auto: 0.06, size: 470, sizeH: 360, minX: 40, maxX: 78 });
+  swInit(); lastXP = xp(); show(); updXP();
+})();
+</script>
+</body>
+</html>
